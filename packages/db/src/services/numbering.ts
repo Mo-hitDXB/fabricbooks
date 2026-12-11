@@ -1,0 +1,27 @@
+import { tempNumber } from '@fabricbooks/core';
+import type { AppContext } from '../context';
+
+/**
+ * Number for a new document / payment.
+ * - online-only numbering: ask the server now (fails offline).
+ * - otherwise: try the server when online; fall back to a temporary number (TMP-PHONE-0007)
+ *   which the server replaces with the final number when the record syncs.
+ */
+export async function assignNumber(ctx: AppContext, series: string, date: string): Promise<{ number: string | null; temp_number: string | null }> {
+  const onlineOnly = ctx.settings.transaction.onlineOnlyNumbering;
+  if (ctx.fetchNumber && ctx.isOnline()) {
+    try {
+      return { number: await ctx.fetchNumber(series, date), temp_number: null };
+    } catch (e) {
+      if (onlineOnly) throw new Error(`Could not get a number from the server: ${(e as Error).message}`);
+    }
+  } else if (onlineOnly) {
+    throw new Error('Online-only numbering is on: connect to the internet to save this document.');
+  }
+  const key = `tmpcounter:${ctx.companyId}:${ctx.deviceLabel}`;
+  const cur = ((await ctx.db.meta.get(key))?.value as number) ?? 0;
+  await ctx.db.meta.put({ key, value: cur + 1 });
+  return { number: null, temp_number: tempNumber(ctx.deviceLabel, cur + 1) };
+}
+
+export const displayNumber = (r: { number?: string | null; temp_number?: string | null; id: string }) => r.number ?? r.temp_number ?? r.id.slice(0, 8);

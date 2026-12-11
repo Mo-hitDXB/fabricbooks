@@ -1,0 +1,12 @@
+{
+  "name": "@fabricbooks/excel",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "dependencies": {
+    "@fabricbooks/core": "1.0.0",
+    "exceljs": "^4.4.0"
+  }
+}

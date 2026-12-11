@@ -1,0 +1,39 @@
+{
+  "name": "fabricbooks",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "FabricBooks – billing, inventory & accounting for a UAE textile trader",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @fabricbooks/web",
+    "build": "npm run build -w @fabricbooks/web",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "typecheck": "tsc -p packages/core && tsc -p packages/excel && tsc -p packages/db && tsc -p apps/web",
+    "lint": "eslint .",
+    "desktop:dev": "npm run build && npm run start -w @fabricbooks/desktop",
+    "desktop:build": "npm run build && npm run dist -w @fabricbooks/desktop",
+    "android:sync": "npm run build && npx cap sync android --prefix apps/web",
+    "seed:excel": "vitest run packages/excel/test/sample.test.ts"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "fake-indexeddb": "^6.2.9",
+    "globals": "^17.15.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}

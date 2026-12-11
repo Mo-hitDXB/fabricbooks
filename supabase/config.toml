@@ -1,0 +1,27 @@
+# Minimal Supabase CLI config (used by `npx supabase db push` / `functions deploy`).
+project_id = "fabricbooks"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "storage"]
+
+[db]
+port = 54322
+major_version = 17
+
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["fabricbooks://auth", "http://localhost:5173", "app://-"]
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+
+[functions.delete-account]
+verify_jwt = true
+
+[functions.invite-user]
+verify_jwt = true

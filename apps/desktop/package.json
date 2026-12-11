@@ -1,0 +1,14 @@
+{
+  "name": "@fabricbooks/desktop",
+  "productName": "FabricBooks",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FabricBooks – billing, inventory & accounting",
+  "author": "FabricBooks",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64 --publish never",
+    "release": "electron-builder --win --x64 --publish always"
+  }
+}
