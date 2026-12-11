@@ -1,15 +1,43 @@
 # Progress
 
-## Done
-- **Business engine (packages/core)**: money (decimal.js), VAT incl./excl., discounts, round off, amount in words, landed cost, WAC/FIFO, payment allocation, ageing, credit limit, chart of accounts, automatic double-entry posting for every event, trial balance / P&L / balance sheet / ledgers / year-end close, VAT 201, corporate tax, numbering, roles, e-invoicing adapter (UBL/PINT-AE).
-- **Excel engine (packages/excel)**: Sales, Purchase, Expense, Cash, Bank, Stock, Receivables books (12 month sheets + formula Summary), report export, single-bill export, all §5.2 formatting.
-- **Offline DB + services + sync (packages/db)**: Dexie schema, outbox, sync engine, all services, demo seed per §9.
-- **Supabase**: schema, triggers, views, RLS per role, storage buckets, edge functions (delete-account, invite-user), migration 0004 (owner rows).
-- **Web / PWA app (apps/web)**: sign-in (password, email code, device-only), company picker + demo, app lock, dashboard, all sales & purchase documents with conversion chain, PDF (A4/A5/80 mm, challan without prices), share/WhatsApp, e-invoice XML, payments (split modes, allocation), cheques, cash & bank, loans, stock (transfer, count, write-off), import costing, parties & items (with Excel import), accounts (chart, manual journals, year close), every report with PDF/Excel, Excel books (auto export), reminders, settings (all sections incl. users, backup/restore, recycle bin, audit log, account deletion).
-- Tests: 80 passing. Web app type-checks and builds; every screen opened in a browser with no console errors; invoice → PDF → payment flow checked by hand.
+All milestones in PROJECT_SPEC.md §8 are built. Status on 11 Dec 2026:
 
-## Next
-- Electron (Windows .exe, auto-update), Capacitor Android/iOS, icons/splash, Codemagic, Playwright e2e, docs.
+| # | Milestone | Status |
+|---|---|---|
+| 1 | Setup (monorepo, branding config, tooling) | ✅ |
+| 2 | Auth, companies, roles, settings, masters, Excel import | ✅ |
+| 3 | Offline DB, sync, numbering | ✅ |
+| 4 | Sales chain, returns, PDF print and share | ✅ |
+| 5 | Purchases, import costing, expenses | ✅ |
+| 6 | Stock (shop / warehouse, transfers, counts, write-off, WAC/FIFO) | ✅ |
+| 7 | Payments, cheques, bank, cash, loans | ✅ |
+| 8 | Double-entry accounting, ledgers, TB / P&L / BS, year close | ✅ |
+| 9 | VAT 201, corporate tax, e-invoice adapter (UBL / PINT-AE) | ✅ |
+| 10 | Reports (43) and dashboard | ✅ |
+| 11 | Excel engine (7 books, live formulas, §5.2 formatting, auto export) | ✅ |
+| 12 | Reminders, WhatsApp/SMS, multi-currency, backup/restore, audit log, app lock | ✅ |
+| 13 | Packaging: Windows (NSIS + auto-update), Android (APK + AAB), iOS (Codemagic), PWA, icons, store assets | ✅ built in the cloud — see below |
+| 14 | Full test pass and user manual | ✅ |
 
-## Known issues
-- Main JS bundle is ~3.9 MB (pdfmake fonts + ExcelJS); fine for installed apps, slower first load on the web.
+## Tests
+- 81 unit / integration tests (Vitest): money, VAT, discounts, round off, landed cost, WAC/FIFO, allocation, ageing, every
+  journal balanced, TB / P&L / BS, VAT 201, corporate tax, Excel formulas and formatting, offline → sync → second device,
+  device-only numbering, estimate → invoice stock.
+- 5 browser tests (Playwright, desktop + phone): invoice → PDF → payment → paid with books balanced; estimate → invoice
+  moves shop stock; every report opens; phone layout; offline use.
+- Type checks clean for all packages; production build succeeds.
+
+## Not verifiable on this PC
+- **Windows installer**: this PC has Smart App Control on, which blocks unsigned programs (including Electron itself), so
+  the installer is built, started (smoke test) and published by GitHub Actions (`release-windows.yml`). It was compiled
+  locally up to the final uninstaller step, which Smart App Control blocked.
+- **Android / iOS builds**: need the Android SDK / a Mac; built by GitHub Actions (`android.yml`) and Codemagic
+  (`codemagic.yaml`). The native projects, signing configuration and icons are generated and committed.
+- **Cloud sync against a real Supabase project**: tested with an in-memory server in the sync tests; needs your Supabase
+  project (SETUP_GUIDE.md part C) for a live check.
+
+## Known issues / limits
+- Main JS bundle is ~3.9 MB (pdfmake fonts + ExcelJS): fine for the installed apps, slower first load on the web.
+- Automatic desktop backups are not pruned (the `keep` setting is not applied yet); delete old files in
+  `Excel\Backups` now and then.
+- Unsigned Windows builds are blocked on PCs with Smart App Control — sign them (STORE_PUBLISHING.md → Windows).

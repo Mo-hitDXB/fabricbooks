@@ -13,6 +13,7 @@ export function Login() {
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [codeSent, setCodeSent] = useState(false);
+  const [otpType, setOtpType] = useState<'email' | 'signup'>('email');
   const [msg, setMsg] = useState('');
 
   return (
@@ -36,14 +37,15 @@ export function Login() {
                   } else if (tab === 'signup') {
                     const { data, error } = await supabase!.auth.signUp({ email, password });
                     if (error) throw error;
-                    if (!data.session) setMsg('Account created. Check your email to confirm, then sign in.');
+                    if (!data.session) { setOtpType('signup'); setTab('code'); setCodeSent(true); setMsg('Account created. Enter the 6-digit code we emailed you to confirm it.'); }
                   } else if (!codeSent) {
+                    setOtpType('email');
                     const { error } = await supabase!.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
                     if (error) throw error;
                     setCodeSent(true);
                     setMsg('We emailed you a 6-digit code.');
                   } else {
-                    const { error } = await supabase!.auth.verifyOtp({ email, token: code.trim(), type: 'email' });
+                    const { error } = await supabase!.auth.verifyOtp({ email, token: code.trim(), type: otpType });
                     if (error) throw error;
                   }
                 });

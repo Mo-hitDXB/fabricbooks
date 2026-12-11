@@ -19,7 +19,8 @@
     "desktop:dev": "npm run build:electron -w @fabricbooks/web && npm run start -w @fabricbooks/desktop",
     "desktop:build": "npm run build:electron -w @fabricbooks/web && npm run dist -w @fabricbooks/desktop",
     "desktop:release": "npm run build:electron -w @fabricbooks/web && npm run release -w @fabricbooks/desktop",
-    "android:sync": "npm run build && npx cap sync android --prefix apps/web",
+    "android:sync": "npm run build:native -w @fabricbooks/web && cd apps/web && npx cap sync android",
+    "android:open": "cd apps/web && npx cap open android",
     "icons": "node scripts/icons.mjs",
     "seed:excel": "vitest run packages/excel/test/sample.test.ts"
   },
