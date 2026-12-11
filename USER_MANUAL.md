@@ -85,6 +85,20 @@ Stock comes back in, VAT and the customer's balance are reduced.
 - **Expenses**: **Expenses → New**, choose the category (Rent, Salaries, Electricity…), amount and VAT.
   Regular expenses (rent, salaries) can be created automatically every month: **Settings → Reminders & recurring**.
 
+### Fill a bill from a photo
+On any bill form (purchase bill, expense, sale invoice…) press **Fill from photo**, then **Take photo** or **Upload
+image** (JPEG or PNG). Lay the bill flat, in good light, with all four corners in the picture.
+
+- The app shows what it read: the supplier (or customer), bill number, date, each line and the total on the paper.
+  A green tick means the line matched one of your items; an orange mark means it did not.
+- Press **Fill the bill**. The form is filled, **nothing is saved yet**. Check the quantities and rates, pick the item
+  for any orange line (otherwise it is saved as text only and the stock does not change), then press **Save**.
+- A supplier or customer who is not in your list is added for you, with the TRN and phone from the bill.
+- If the lines don't add up to the total on the paper, a warning says so: look for a missed line, discount or charge.
+- **With cloud sync and internet** the photo is read by a secure reading service and handles handwritten bills and any
+  layout. **Without** (or in "this device only" mode) it is read on the device: clear printed bills only, English text.
+  The first reading on a device downloads the reader (about 15 MB) once.
+
 ---
 
 ## 4. Payments and cheques

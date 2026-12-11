@@ -35,14 +35,18 @@ You decide what to enter. We process this data only on your behalf to provide th
 We use these service providers to run the app:
 - **Supabase** (database, sign-in and file storage) — [region of your Supabase project].
 - An email service to send sign-in codes — [name of your SMTP provider].
+- **Anthropic** (Claude) — only if you use **Fill from photo** while signed in to cloud sync: the photo of the bill is
+  sent to Anthropic to read the text, and the result is returned to the app. The app does not store the photo; Anthropic
+  processes it under its commercial terms and does not use it to train its models.
 
 Data is shared only with people you invite to your company in the app, with the permissions of the role you give them
 (Admin, Staff, accountant, salesman, warehouse). When you choose **Share** or **WhatsApp**, the app hands the file or message
 to the app you pick; what happens next is covered by that app's policy.
 
-**Camera.** The app uses the camera only while you are on the **Scan QR** page, to read QR codes and barcodes on your
-stock labels. Pictures are read on your device and are never saved or uploaded. You can refuse camera access and type
-the code instead.
+**Camera and photos.** The app uses the camera on the **Scan QR** page, to read QR codes and barcodes on your stock
+labels (read on your device, never saved or uploaded), and when you choose **Fill from photo** on a bill. A bill photo
+is read on your device, or – with cloud sync – sent to Anthropic for reading as described above. Bill photos are not
+saved by the app. You can refuse camera access and type the details instead.
 
 **PINs.** Staff PINs for "this device only" use are stored on that device only, as a one-way scrambled value (hash),
 never as the PIN itself.
@@ -79,8 +83,8 @@ We will update this page when the policy changes and change the "last updated" d
 
 **Google Play → Data safety**
 - Data collected: *Personal info → Email address* (account management; required unless "this device only");
-  *Financial info → Other financial info* (business records; app functionality); *Photos* — no (logo image is user-chosen
-  content, declare under *Files and docs* if asked); *App activity / Device IDs* — no.
+  *Financial info → Other financial info* (business records; app functionality); *Photos* — yes, if you deploy
+  the `read-bill` function: bill photos, app functionality, processed ephemerally, not stored (logo image: *Files and docs*); *App activity / Device IDs* — no.
 - Shared with third parties: **No** (service providers are not "sharing").
 - Encrypted in transit: **Yes**. Users can request deletion: **Yes** (in-app and by email).
 

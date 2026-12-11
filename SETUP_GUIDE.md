@@ -89,6 +89,18 @@ For each of `delete-account` and `invite-user`:
 
 These functions use Supabase's own secret key on the server. You never copy that key anywhere.
 
+### C3b. Optional: reading bills from photos with Claude
+"Fill from photo" works without this (it reads clear printed bills on the device). For handwritten bills and any
+layout, the app can send the photo to Claude through a third server function:
+
+1. 👤 Create an account at https://platform.claude.com, add a payment method, and create an **API key**
+   (Settings → API keys). Each bill read costs roughly a few US cents.
+2. Supabase → **Edge Functions** → **Secrets** → add `ANTHROPIC_API_KEY` with that key as the value. Put the key only
+   here – never in the app, in `.env` or on GitHub.
+3. Deploy the function `read-bill` the same way as above, from `supabase\functions\read-bill\index.ts`.
+
+Without the secret, the app tells the user the cloud reader is not set up and offers to read on the device instead.
+
 ### C4. Sign-in settings
 1. **Authentication → Sign In / Providers → Email**: keep **Email** on and **Confirm email** on.
 2. **Authentication → Emails → Templates → Magic Link**: replace the message body with:
@@ -254,6 +266,7 @@ The same app runs in any browser and can be installed from Chrome or Edge ("Inst
 ## What you must do yourself (summary)
 
 - 👤 Supabase account and project (C1), and optionally your own email sender (C4.4).
+- 👤 Optional: Claude API key for reading bill photos, stored as a Supabase secret (C3b).
 - 👤 GitHub account (D).
 - 👤 Windows code-signing certificate, Google Play developer account (USD 25 once), Apple Developer account (USD 99/year), Codemagic account — STORE_PUBLISHING.md.
 - 👤 Keep your Android signing key and its passwords safe. If you lose them you can never update the app on Google Play.

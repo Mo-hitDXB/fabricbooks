@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { Plus, Trash2 } from 'lucide-react';
+import { Camera, Plus, Trash2 } from 'lucide-react';
 import {
-  D, DOC_LABELS, EMIRATES, STOCK_EFFECT, addDays, canSeePrices, todayDubai, type DocCharge, type DocLine, type DocType, type Item, type Party, type PaymentMode, type VatCategory,
+  D, DOC_LABELS, EMIRATES, STOCK_EFFECT, addDays, canSeePrices, todayDubai, type DocCharge, type DocLine, type DocType, type Item, type Party, type PaymentMode, type VatCategory, type BillFill,
 } from '@fabricbooks/core';
 import {
   checkCreditLimit, computeDocument, convertDocument, isDateLocked, isSalesType, saveDocument, saveParty, stockTable, uuid, type DocDraft,
@@ -11,6 +11,7 @@ import { useApp, useCtx } from '../app/session';
 import { money, qty, useBanks, useExpenseCats, useItems, useLocations, useParties, useQ } from '../app/hooks';
 import { Button, Card, Check, Field, Input, PageHeader, Select, Textarea, useAction } from '../components/ui';
 import { ItemPicker, PartyPicker } from '../components/pickers';
+import { BillPhotoDialog } from '../components/BillPhoto';
 
 const PAY_DOCS: DocType[] = ['sale_invoice', 'purchase_bill', 'expense'];
 const emptyLine = (vat: string): DocLine => ({ id: uuid(), item_id: null, description: '', qty: '1', unit: 'yard', rate: '0', discount_type: 'pct', discount_value: '0', vat_rate: vat, vat_category: 'standard' });
@@ -39,6 +40,7 @@ export function DocEditor() {
   const [revisingId, setRevisingId] = useState<string | null>(null);
   const [pay, setPay] = useState<{ amount: string; mode: PaymentMode; account_id: string; cheque_no: string; cheque_date: string; bank_name: string; full: boolean }>({ amount: '', mode: s.transaction.defaultPaymentMode, account_id: '', cheque_no: '', cheque_date: todayDubai(), bank_name: '', full: false });
   const [wholesale, setWholesale] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
 
   // initialise: new / convert (?from=a,b) / revise (:id)
   useEffect(() => {
@@ -99,6 +101,36 @@ export function DocEditor() {
     pickParty(p as Party);
   };
 
+  // "Fill from photo": put what was read on the bill into the form (nothing is saved here)
+  const applyPhoto = (f: BillFill) => run(async () => {
+    setPhotoOpen(false);
+    let p: Party | undefined = f.party ? parties.find((x) => x.id === f.party!.id) : undefined;
+    if (!p && f.newParty && app.can('masters', 'create')) {
+      const np = f.newParty;
+      p = (await saveParty(ctx, { name: np.name ?? `TRN ${np.trn}`, kind: sales ? 'customer' : 'supplier', trn: np.trn ?? undefined, phone: np.phone ?? undefined, address: np.address ?? undefined })) as Party;
+    }
+    const date = f.date ?? d.date;
+    const days = p?.credit_days ?? s.transaction.defaultCreditDays;
+    const lines: DocLine[] = f.lines.map((l) => {
+      const it = items.find((x) => x.id === l.item_id);
+      // staff who cannot see prices still get the price list rate on sales, not the paper's
+      const rate = !showPrices && it ? (sales ? it.sale_price : it.purchase_price) ?? l.rate : l.rate;
+      return { ...emptyLine(vat), item_id: l.item_id, description: l.description, qty: l.qty, unit: l.unit, rate, vat_rate: l.vat_rate, vat_category: l.vat_category };
+    });
+    const patch: Partial<DocDraft> = {
+      date,
+      due_date: ['sale_invoice', 'purchase_bill', 'proforma', 'estimate'].includes(docType) ? f.due_date ?? (p || !d.due_date ? addDays(date, days) : d.due_date) : d.due_date,
+      ...(!sales && f.reference_no ? { reference_no: f.reference_no } : {}),
+      ...(f.tax_inclusive !== null && f.tax_inclusive !== undefined ? { tax_inclusive: f.tax_inclusive } : {}),
+      ...(!sales && !isExpense && f.currency && s.currency.enabled.includes(f.currency) ? { currency: f.currency, fx_rate: d.currency === f.currency ? d.fx_rate : '0' } : {}),
+      ...(lines.length ? { lines } : {}),
+    };
+    if (p) Object.assign(patch, { party_id: p.id, party_name: p.name, place_of_supply: (p.emirate as DocDraft['place_of_supply']) ?? d.place_of_supply, simplified: docType === 'sale_invoice' ? !!p.is_walk_in && !p.trn : d.simplified });
+    else if (f.newParty?.name && docType === 'sale_invoice') Object.assign(patch, { party_name: f.newParty.name, simplified: true });
+    if (sales && f.reference_no) patch.notes = [d.notes, `Customer ref: ${f.reference_no}`].filter(Boolean).join('\n');
+    setD({ ...d, ...patch });
+  }, 'Filled from the photo – check it, then Save');
+
   const save = (status?: 'draft') => run(async () => {
     const lines = d.lines.filter((l) => l.item_id || l.description);
     if (await isDateLocked(ctx, d.date)) throw new Error('This date is in a closed financial year');
@@ -129,7 +161,9 @@ export function DocEditor() {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <PageHeader title={title} subtitle={revisingId ? 'Posted documents are never overwritten: saving creates a new version and keeps the old one in the audit log.' : undefined} />
+      <PageHeader title={title} subtitle={revisingId ? 'Posted documents are never overwritten: saving creates a new version and keeps the old one in the audit log.' : undefined}
+        actions={<Button variant="secondary" onClick={() => setPhotoOpen(true)}><Camera size={16} />Fill from photo</Button>} />
+      {photoOpen && <BillPhotoDialog side={sales ? 'buyer' : 'seller'} parties={parties} items={items} onApply={applyPhoto} onClose={() => setPhotoOpen(false)} />}
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <div className="grid gap-3 sm:grid-cols-2">

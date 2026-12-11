@@ -24,12 +24,15 @@ All milestones in PROJECT_SPEC.md §8 are built. Status on 11 Dec 2026:
 - **Start page** with Admin login, Staff login and Create account; PIN profiles for device-only use; Switch user.
 - **QR codes**: on-screen QR per item, label sheets (A4 / 80 mm), **Scan QR** page showing stock left per location in yards and rolls, "Sell this" shortcut.
 - Fixed: on tablet-width screens the phone bottom bar covered the end of every page.
+- **Fill a bill from a photo**: "Fill from photo" on every bill form. Claude (via the `read-bill` Supabase function,
+  key kept as a Supabase secret) or the bundled on-device reader extracts supplier/customer, bill no., dates, lines and
+  totals; matched to your parties and items, checked against the total, then filled into the form for you to check and save.
 
 ## Tests
-- 86 unit / integration tests (Vitest): money, VAT, discounts, round off, landed cost, WAC/FIFO, allocation, ageing, every
+- 93 unit / integration tests (Vitest): money, VAT, discounts, round off, landed cost, WAC/FIFO, allocation, ageing, every
   journal balanced, TB / P&L / BS, VAT 201, corporate tax, Excel formulas and formatting, offline → sync → second device,
-  device-only numbering, estimate → invoice stock.
-- 6 browser tests (Playwright, desktop + phone): Admin sign-up → add Staff → Staff limits → QR stock lookup; invoice → PDF → payment → paid with books balanced; estimate → invoice
+  device-only numbering, estimate → invoice stock, reading bill text / dates / numbers and matching to items.
+- 7 browser tests (Playwright, desktop + phone): bill photo → filled purchase bill → saved; Admin sign-up → add Staff → Staff limits → QR stock lookup; invoice → PDF → payment → paid with books balanced; estimate → invoice
   moves shop stock; every report opens; phone layout; offline use.
 - Type checks clean for all packages; production build succeeds.
 
@@ -43,6 +46,9 @@ All milestones in PROJECT_SPEC.md §8 are built. Status on 11 Dec 2026:
   project (SETUP_GUIDE.md part C) for a live check.
 
 ## Known issues / limits
+- Reading bills with Claude (`read-bill`) needs your Supabase project and an Anthropic API key, so it was not run here;
+  the on-device reader and everything after the reading (matching, filling, saving) were tested in the browser. The
+  on-device reader was not tried inside the Windows app (Smart App Control) – check it once there.
 - The camera scanner could not be tried with a real camera here (the test browser has none); the QR reading itself was
   tested on generated QR images. Try it once on your phone.
 - Database-level: a Staff member could read item purchase prices through the raw API (the app hides them).

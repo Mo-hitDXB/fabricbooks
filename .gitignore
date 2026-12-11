@@ -28,3 +28,4 @@ supabase/.branches/
 apps/desktop/web/
 apps/web/android/keystore.properties
 apps/web/ios/App/CapApp-SPM/symlinks/
+apps/web/public/ocr/
