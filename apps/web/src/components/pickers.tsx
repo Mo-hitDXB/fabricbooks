@@ -20,6 +20,9 @@ export function Combo<T>({ items, value, onChange, label, search, placeholder, r
   return (
     <div className={cn('relative', className)}>
       <input
+        role="combobox"
+        aria-expanded={open}
+        aria-autocomplete="list"
         ref={ref}
         className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
         placeholder={placeholder}
@@ -35,9 +38,9 @@ export function Combo<T>({ items, value, onChange, label, search, placeholder, r
         }}
       />
       {open && (
-        <div className="absolute z-40 mt-1 max-h-72 w-full min-w-64 overflow-y-auto rounded-lg border bg-white shadow-lg">
+        <div role="listbox" className="absolute z-40 mt-1 max-h-72 w-full min-w-64 overflow-y-auto rounded-lg border bg-white shadow-lg">
           {list.map((i, n) => (
-            <button key={n} type="button" onMouseDown={(e) => { e.preventDefault(); pick(i); }} className={cn('block w-full px-3 py-2 text-left text-sm', n === hi ? 'bg-brand-50' : 'hover:bg-slate-50')}>
+            <button key={n} type="button" role="option" aria-selected={n === hi} onMouseDown={(e) => { e.preventDefault(); pick(i); }} className={cn('block w-full px-3 py-2 text-left text-sm', n === hi ? 'bg-brand-50' : 'hover:bg-slate-50')}>
               {render ? render(i) : label(i)}
             </button>
           ))}
