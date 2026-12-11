@@ -54,16 +54,20 @@ export function DocEditor() {
       } else {
         const today = todayDubai();
         const party = sp.get('party');
+        // ?item= from the QR scanner: start the bill with that fabric
+        const pre = items.find((x) => x.id === sp.get('item'));
+        const first = emptyLine(vat);
+        if (pre && sales) Object.assign(first, { item_id: pre.id, description: [pre.name, pre.design_no, pre.colour].filter(Boolean).join(' '), unit: pre.unit, rate: pre.sale_price ?? '0', vat_rate: s.taxes.vatRegistered ? pre.vat_rate : '0', vat_category: s.taxes.vatRegistered ? pre.vat_category : 'exempt' });
         setD({
           doc_type: docType, date: today, due_date: ['sale_invoice', 'purchase_bill'].includes(docType) ? addDays(today, s.transaction.defaultCreditDays) : null,
-          party_id: party, lines: [emptyLine(vat)], charges: [], tax_inclusive: s.transaction.taxInclusiveDefault, round_off_enabled: s.transaction.roundOff.enabled,
+          party_id: party, lines: [first], charges: [], tax_inclusive: s.transaction.taxInclusiveDefault, round_off_enabled: s.transaction.roundOff.enabled,
           bill_discount_type: 'pct', bill_discount_value: '0', currency: 'AED', fx_rate: '1', place_of_supply: undefined,
           location_id: locations.find((l) => l.kind === (['grn', 'purchase_bill', 'purchase_order'].includes(docType) ? 'warehouse' : 'shop'))?.id ?? null,
         });
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, docType, sp.get('from'), locations.length]);
+  }, [id, docType, sp.get('from'), locations.length, sp.get('item') ? items.length : 0]);
 
   const computed = useMemo(() => {
     if (!d) return null;

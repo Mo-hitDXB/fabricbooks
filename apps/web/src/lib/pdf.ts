@@ -179,3 +179,30 @@ export function reportDefinition(company: string, title: string, period: string,
     footer: (page: number, pages: number) => ({ text: `Page ${page} of ${pages}`, alignment: 'center', fontSize: 7, color: '#999' }),
   };
 }
+
+/**
+ * QR labels for items, to stick on rolls / shelves. Three per row on A4 (or one per page on 80 mm label paper).
+ * pdfmake draws the QR itself, so the PDF stays sharp at any size.
+ */
+export function qrLabelsDefinition(labels: { item: Item; text: string; copies: number }[], company: string, paper: 'A4' | '80mm' = 'A4', showPrice = false): Content {
+  const cell = ({ item, text }: { item: Item; text: string }) => ({
+    stack: [
+      { text: item.name, bold: true, fontSize: 11, alignment: 'center' },
+      { text: [item.design_no && `Design ${item.design_no}`, item.colour].filter(Boolean).join(' · ') || ' ', fontSize: 9, alignment: 'center', color: '#444' },
+      { qr: text, fit: paper === '80mm' ? 150 : 110, alignment: 'center', margin: [0, 6, 0, 4] },
+      { text: [item.unit && `Unit: ${item.unit}`, showPrice && item.sale_price && `AED ${money(item.sale_price)}`].filter(Boolean).join('   ') || ' ', fontSize: 9, alignment: 'center' },
+      { text: company, fontSize: 7, alignment: 'center', color: '#777', margin: [0, 2, 0, 0] },
+    ],
+    margin: [4, 8, 4, 8],
+  });
+  const all = labels.flatMap((l) => Array.from({ length: Math.max(1, Math.min(200, l.copies)) }, () => l));
+  if (paper === '80mm') {
+    return { pageSize: { width: 226.77, height: 260 }, pageMargins: [10, 10, 10, 10], content: all.map((l, i) => ({ ...cell(l), pageBreak: i ? 'before' : undefined })) };
+  }
+  const rows: Content[] = [];
+  for (let i = 0; i < all.length; i += 3) rows.push([0, 1, 2].map((k) => (all[i + k] ? cell(all[i + k]) : { text: '' })));
+  return {
+    pageSize: 'A4', pageMargins: [20, 20, 20, 20],
+    content: [{ table: { widths: ['*', '*', '*'], dontBreakRows: true, body: rows }, layout: { hLineColor: '#ccc', vLineColor: '#ccc', hLineStyle: () => ({ dash: { length: 3 } }), vLineStyle: () => ({ dash: { length: 3 } }) } }],
+  };
+}

@@ -22,3 +22,9 @@ export const useCompany = () => useQ(['company'], async (c) => (await c.db.compa
 export const money = (v: unknown) => formatNumber(D((v as string) ?? 0), 2);
 export const qty = (v: unknown) => formatNumber(D((v as string) ?? 0), D((v as string) ?? 0).isInteger() ? 0 : 2);
 export const itemLabel = (i?: Item | null) => (i ? [i.name, i.design_no, i.colour].filter(Boolean).join(' · ') : '');
+/** "2,500 yard · 50 roll" – the stock in the item's unit, plus its second unit (rolls, thans…) when it has one. */
+export const qtyWithAlt = (v: unknown, i?: Pick<Item, 'unit' | 'alt_unit' | 'alt_factor'> | null) => {
+  const base = `${qty(v)} ${i?.unit ?? ''}`.trim();
+  if (!i?.alt_unit || !D(i.alt_factor ?? 0).greaterThan(0)) return base;
+  return `${base} · ${formatNumber(D((v as string) ?? 0).dividedBy(D(i.alt_factor!)), 1)} ${i.alt_unit}`;
+};

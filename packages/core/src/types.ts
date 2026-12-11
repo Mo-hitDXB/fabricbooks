@@ -16,7 +16,8 @@ export interface SyncMeta {
   version: number;
 }
 
-export type RoleName = 'owner' | 'accountant' | 'salesman' | 'warehouse';
+/** owner = "Admin" in the app. staff = limited role controlled by settings.staffAccess. */
+export type RoleName = 'owner' | 'accountant' | 'salesman' | 'warehouse' | 'staff';
 
 export type Module =
   | 'dashboard' | 'sales' | 'purchases' | 'expenses' | 'payments' | 'cash_bank' | 'stock'

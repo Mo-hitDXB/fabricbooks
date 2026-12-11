@@ -4,7 +4,8 @@ import { expect, type Page } from '@playwright/test';
 export async function startDemo(page: Page) {
   page.on('dialog', (d) => d.accept());
   await page.goto('/');
-  await page.getByRole('button', { name: /device only/i }).click();
+  await page.getByRole('button', { name: /admin login/i }).click();
+  await page.getByRole('button', { name: /continue without a pin/i }).click();
   await page.getByRole('button', { name: /demo data/i }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible({ timeout: 30_000 });
 }

@@ -6,7 +6,8 @@ import './index.css';
 import { AppProvider, useApp } from './app/session';
 import { Layout } from './app/Layout';
 import { ToastProvider } from './components/ui';
-import { Login } from './pages/Login';
+import { Login, RoleMismatch } from './pages/Login';
+import { Scan } from './pages/Scan';
 import { CompanyPicker } from './pages/CompanyPicker';
 import { LockScreen } from './pages/LockScreen';
 import { Dashboard } from './pages/Dashboard';
@@ -29,9 +30,10 @@ const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 5_000, refe
 function Gate() {
   const app = useApp();
   if (!app.ready) return <div className="grid h-screen place-items-center text-slate-500">Loading…</div>;
-  if (!app.mode) return <Login />;
+  if (!app.mode || app.needsLocalLogin) return <Login />;
   if (app.locked) return <LockScreen />;
   if (!app.ctx) return <CompanyPicker />;
+  if (app.mode === 'cloud' && localStorage.getItem('fb.loginAs') === 'admin' && !['owner', 'accountant'].includes(app.ctx.role)) return <RoleMismatch />;
   return (
     <Routes>
       <Route element={<Layout />}>
@@ -49,6 +51,7 @@ function Gate() {
         <Route path="items" element={<Items />} />
         <Route path="items/:id" element={<ItemDetail />} />
         <Route path="stock" element={<Stock />} />
+        <Route path="scan" element={<Scan />} />
         <Route path="cash-bank" element={<CashBank />} />
         <Route path="loans" element={<Loans />} />
         <Route path="accounts" element={<Accounts />} />

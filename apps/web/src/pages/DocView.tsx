@@ -56,13 +56,13 @@ export function DocView() {
         {doc.temp_number && !doc.number && <Badge color="amber">Offline number – final number assigned on sync</Badge>}
         {doc.cancel_reason && <span className="text-sm text-red-600">Reason: {doc.cancel_reason}</span>}
         <span className="flex-1" />
-        {live_ && (CONVERSIONS[doc.doc_type] ?? []).filter((t) => canCreateDoc(ctx.role, t)).map((t) => (
+        {live_ && (CONVERSIONS[doc.doc_type] ?? []).filter((t) => canCreateDoc(ctx.role, t, ctx.settings.staffAccess)).map((t) => (
           <Button key={t} variant="secondary" size="sm" onClick={() => nav(`/docs/${t}/new?from=${doc.id}`)}>→ {DOC_LABELS[t]}</Button>
         ))}
         {doc.status === 'posted' && ['sale_invoice', 'purchase_bill', 'expense'].includes(doc.doc_type) && D(doc.balance).greaterThan(0) && app.can('payments', 'create') && (
           <Button size="sm" onClick={() => nav(`/payments/${doc.doc_type === 'sale_invoice' ? 'in' : 'out'}/new?doc=${doc.id}`)}><Wallet size={14} />Record payment</Button>
         )}
-        {['open', 'posted', 'draft'].includes(doc.status) && app.can(doc.doc_type.startsWith('sale') || ['estimate', 'proforma', 'delivery_challan'].includes(doc.doc_type) ? 'sales' : doc.doc_type === 'expense' ? 'expenses' : 'purchases', 'edit') && (
+        {['open', 'posted', 'draft'].includes(doc.status) && app.can(doc.doc_type.startsWith('sale') || ['estimate', 'proforma', 'delivery_challan'].includes(doc.doc_type) ? 'sales' : doc.doc_type === 'expense' ? 'expenses' : 'purchases', doc.status === 'posted' && ctx.role === 'staff' ? 'cancel' : 'edit') && (
           <Button size="sm" variant="outline" onClick={() => nav(`/doc/${doc.id}/edit`)}><Pencil size={14} />Edit</Button>
         )}
         {doc.doc_type === 'sale_invoice' && doc.status === 'posted' && prices && (

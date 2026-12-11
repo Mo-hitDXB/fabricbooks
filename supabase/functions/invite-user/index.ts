@@ -7,7 +7,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
     const { company_id, email, role, display_name, redirect_to } = await req.json();
-    if (!['accountant', 'salesman', 'warehouse', 'owner'].includes(role)) throw new Error('Invalid role');
+    if (!['accountant', 'salesman', 'warehouse', 'owner', 'staff'].includes(role)) throw new Error('Invalid role');
     const url = Deno.env.get('SUPABASE_URL')!;
     const userClient = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } });
     const { data: allowed } = await userClient.rpc('has_perm', { p_company: company_id, p_module: 'users', p_perm: 'edit' });

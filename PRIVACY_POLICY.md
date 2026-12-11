@@ -37,8 +37,15 @@ We use these service providers to run the app:
 - An email service to send sign-in codes — [name of your SMTP provider].
 
 Data is shared only with people you invite to your company in the app, with the permissions of the role you give them
-(owner, accountant, salesman, warehouse). When you choose **Share** or **WhatsApp**, the app hands the file or message
+(Admin, Staff, accountant, salesman, warehouse). When you choose **Share** or **WhatsApp**, the app hands the file or message
 to the app you pick; what happens next is covered by that app's policy.
+
+**Camera.** The app uses the camera only while you are on the **Scan QR** page, to read QR codes and barcodes on your
+stock labels. Pictures are read on your device and are never saved or uploaded. You can refuse camera access and type
+the code instead.
+
+**PINs.** Staff PINs for "this device only" use are stored on that device only, as a one-way scrambled value (hash),
+never as the PIN itself.
 
 We may disclose information if required by UAE law or a valid legal request.
 

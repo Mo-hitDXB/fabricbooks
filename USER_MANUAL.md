@@ -7,10 +7,14 @@ and the Excel books update by themselves; you only enter what happens in the sho
 
 ## 1. Getting started
 
-**Sign in**
-- **Sign in** with email and password, or **Email code** (we email you a 6-digit code — no password needed).
-- **Create account** for the owner; staff are invited by the owner (see 11).
-- **Use on this device only** works without an account and without internet, but does not sync to other devices.
+**Sign in** – the start page has three buttons:
+- **Admin login** – the owner / manager. Sees and changes everything.
+- **Staff login** – shop staff. Billing, payments in and stock only, plus whatever the Admin switches on (see 11).
+- **Create account** – first time only, for the owner. You become the Admin. Staff never create their own account: the Admin adds them.
+
+With cloud sync you sign in with email and password, or **Email code** (a 6-digit code by email — no password needed).
+Without cloud sync (**Use on this device only**) each person picks their name and types their own **PIN**; the Admin
+adds people in Settings → Users. **Switch user** is in the company menu at the top, so staff can share one shop PC.
 
 **Company**: create your company (name, TRN, emirate, address, phone), or **Try with demo data** to explore with the
 sample shop "Al Noor Textiles". You can have several companies; switch from the company name at the top.
@@ -104,6 +108,16 @@ Stock comes back in, VAT and the customer's balance are reduced.
 - **Damage / write-off**: removes damaged goods and records the loss.
 - Stock is valued at **weighted average cost** (or FIFO — Settings → Items).
 
+### QR codes on rolls
+- Open an item → **QR code** → **Print labels** (or Items → **Print QR labels** for many items at once). Choose A4
+  sheets (3 per row) or an 80 mm label printer, and how many labels per item. Stick them on the rolls or shelves.
+- To check stock, tap the **QR icon** in the top bar (or **Scan QR** in the menu) and point the camera at a label. The
+  app shows what is left in the **Shop**, the **Warehouse** and in total — in yards *and* rolls — at that moment, after
+  every sale and transfer. No manual counting. **Sell this** starts a bill with that fabric already filled in.
+- No camera? Use **Scan from a photo**, type the design number, or use a USB / Bluetooth barcode scanner in the box.
+  Existing barcodes and design numbers work too.
+- Optional: put the app's web address in Settings → Items → **QR link address**. Then labels open the item's stock page
+  from any phone camera (after signing in).
 ---
 
 ## 6. Parties and items
@@ -184,11 +198,26 @@ Don't edit these files — they are rebuilt from the app each time. Copy a file 
 
 ## 11. Users and roles
 
-**Settings → Users & roles → Invite someone** (needs cloud sync). They receive an email and sign in with **Email code**.
+**Settings → Users & roles**. With cloud sync: **Add Admin or Staff** by email; they receive an email and sign in with
+**Email code** on the Staff login (or Admin login) page. Without cloud sync: **Add staff** with a name and PIN.
+
+**Admin** sees and changes everything. **Staff** can always make sales bills, receive payments, check / transfer stock,
+scan QR codes and add customers and items. Under **What Staff can see and do** the Admin can switch on, one by one:
+
+| Switch | Off (default) | On |
+|---|---|---|
+| Profit and costs | no purchase prices, average cost or profit | sees them, plus profit reports |
+| Sales totals and reports | no sales totals on the home page, no Reports menu | sees them |
+| Bank accounts and balances | no Cash & Bank, cheques, loans or balances | sees and records them |
+| Purchases | no purchase bills or Payment Out | can record them |
+| Expenses | no expenses | can record them |
+| Cancel or edit saved bills | only an Admin can change or cancel a saved bill | staff can too |
+
+Older roles still work for existing users:
 
 | Role | Can do |
 |---|---|
-| Owner | everything, including users and deleting the account |
+| Admin (owner) | everything, including users and deleting the account |
 | Accountant | everything except managing users |
 | Salesman | sales, payments in, view stock — no purchase costs, profit or accounts |
 | Warehouse | delivery orders, goods received, stock transfers and counts — no prices |

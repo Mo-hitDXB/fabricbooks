@@ -1,6 +1,19 @@
 import { DEFAULT_CT_BANDS, type CtBand } from './tax';
 import type { DocType, PaymentMode } from './types';
 
+export interface StaffAccess {
+  /** purchase prices, cost, profit and margins */
+  profit: boolean;
+  /** sales totals on the dashboard and the reports menu */
+  salesReports: boolean;
+  /** bank accounts, cash and bank balances, cheques, loans */
+  bank: boolean;
+  purchases: boolean;
+  expenses: boolean;
+  /** cancel / edit posted bills */
+  cancel: boolean;
+}
+
 /** All company settings. Stored as one JSON row per company in the `settings` table. */
 export interface CompanySettings {
   general: { dateFormat: 'DD/MM/YYYY'; timezone: string; language: 'en' | 'ar'; fyStartMonth: number };
@@ -32,7 +45,9 @@ export interface CompanySettings {
   };
   messages: { invoiceWhatsApp: string; reminderWhatsApp: string; paymentReceiptWhatsApp: string };
   reminders: { overdueDays: number; pdcDaysBefore: number; lowStock: boolean; recurringExpenses: boolean };
-  item: { stockMethod: 'WAC' | 'FIFO'; units: string[]; additionalFields: { key: string; label: string }[]; defaultUnit: string };
+  item: { stockMethod: 'WAC' | 'FIFO'; units: string[]; additionalFields: { key: string; label: string }[]; defaultUnit: string; qrLinkBase: string };
+  /** What the Staff role may see / do on top of its basics (sales bills, payments in, stock, items & parties). */
+  staffAccess: StaffAccess;
   party: { additionalFields: { key: string; label: string }[]; groups: string[] };
   currency: { base: 'AED'; enabled: string[] };
   excel: { autoExport: boolean; folder: string; themeColor: string; uploadToCloud: boolean };
@@ -74,7 +89,8 @@ export const DEFAULT_SETTINGS: CompanySettings = {
     paymentReceiptWhatsApp: 'Dear {party}, we have received {amount} on {date}. Thank you! – {company}',
   },
   reminders: { overdueDays: 0, pdcDaysBefore: 3, lowStock: true, recurringExpenses: true },
-  item: { stockMethod: 'WAC', units: ['yard', 'meter', 'piece', 'roll', 'than', 'kg'], additionalFields: [], defaultUnit: 'yard' },
+  item: { stockMethod: 'WAC', units: ['yard', 'meter', 'piece', 'roll', 'than', 'kg'], additionalFields: [], defaultUnit: 'yard', qrLinkBase: '' },
+  staffAccess: { profit: false, salesReports: false, bank: false, purchases: false, expenses: false, cancel: false },
   party: { additionalFields: [], groups: ['Boutiques', 'Traders', 'Walk-in', 'Suppliers'] },
   currency: { base: 'AED', enabled: ['AED', 'USD', 'INR', 'CNY'] },
   excel: { autoExport: true, folder: '', themeColor: '0F5E5E', uploadToCloud: true },

@@ -11,3 +11,4 @@ export * from './numbering';
 export * from './roles';
 export * from './einvoice';
 export * from './settings';
+export * from './qr';

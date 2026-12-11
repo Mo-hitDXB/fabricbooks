@@ -19,11 +19,17 @@ All milestones in PROJECT_SPEC.md §8 are built. Status on 11 Dec 2026:
 | 13 | Packaging: Windows (NSIS + auto-update), Android (APK + AAB), iOS (Codemagic), PWA, icons, store assets | ✅ built in the cloud — see below |
 | 14 | Full test pass and user manual | ✅ |
 
+## After release 1 (11 Dec 2026)
+- **Admin / Staff roles** with Admin-controlled switches (profit, sales totals & reports, bank, purchases, expenses, changing saved bills); enforced in the app and in Supabase (migration 0005).
+- **Start page** with Admin login, Staff login and Create account; PIN profiles for device-only use; Switch user.
+- **QR codes**: on-screen QR per item, label sheets (A4 / 80 mm), **Scan QR** page showing stock left per location in yards and rolls, "Sell this" shortcut.
+- Fixed: on tablet-width screens the phone bottom bar covered the end of every page.
+
 ## Tests
-- 81 unit / integration tests (Vitest): money, VAT, discounts, round off, landed cost, WAC/FIFO, allocation, ageing, every
+- 86 unit / integration tests (Vitest): money, VAT, discounts, round off, landed cost, WAC/FIFO, allocation, ageing, every
   journal balanced, TB / P&L / BS, VAT 201, corporate tax, Excel formulas and formatting, offline → sync → second device,
   device-only numbering, estimate → invoice stock.
-- 5 browser tests (Playwright, desktop + phone): invoice → PDF → payment → paid with books balanced; estimate → invoice
+- 6 browser tests (Playwright, desktop + phone): Admin sign-up → add Staff → Staff limits → QR stock lookup; invoice → PDF → payment → paid with books balanced; estimate → invoice
   moves shop stock; every report opens; phone layout; offline use.
 - Type checks clean for all packages; production build succeeds.
 
@@ -37,6 +43,9 @@ All milestones in PROJECT_SPEC.md §8 are built. Status on 11 Dec 2026:
   project (SETUP_GUIDE.md part C) for a live check.
 
 ## Known issues / limits
+- The camera scanner could not be tried with a real camera here (the test browser has none); the QR reading itself was
+  tested on generated QR images. Try it once on your phone.
+- Database-level: a Staff member could read item purchase prices through the raw API (the app hides them).
 - Main JS bundle is ~3.9 MB (pdfmake fonts + ExcelJS): fine for the installed apps, slower first load on the web.
 - Automatic desktop backups are not pruned (the `keep` setting is not applied yet); delete old files in
   `Excel\Backups` now and then.

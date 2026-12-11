@@ -2,11 +2,12 @@ import { useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import {
   BarChart3, Bell, BookOpen, Boxes, Building2, ChevronDown, CircleDollarSign, Cloud, CloudOff, FileSpreadsheet, FileText, Home, Landmark, LogOut,
-  Menu, Package, Plus, RefreshCw, Receipt, Settings, ShoppingCart, Truck, Users, Wallet, X,
+  Menu, Package, Plus, QrCode, RefreshCw, UserRound, Receipt, Settings, ShoppingCart, Truck, Users, Wallet, X,
 } from 'lucide-react';
 import type { Module } from '@fabricbooks/core';
 import { BRANDING } from '../../../../branding.config';
 import { useApp } from './session';
+import { ROLE_LABELS } from '@fabricbooks/core';
 import { cn } from '../components/ui';
 import { useCompany } from './hooks';
 import { DesktopExtras } from './DesktopExtras';
@@ -31,6 +32,7 @@ const NAV: NavItem[] = [
   { to: '/parties', label: 'Parties', icon: <Users size={18} />, module: 'masters' },
   { to: '/items', label: 'Items', icon: <Package size={18} />, module: 'masters' },
   { to: '/stock', label: 'Stock', icon: <Boxes size={18} />, module: 'stock' },
+  { to: '/scan', label: 'Scan QR', icon: <QrCode size={18} />, module: 'stock' },
   {
     to: '/cash-bank', label: 'Cash & Bank', icon: <Landmark size={18} />, module: 'cash_bank', children: [
       { to: '/cash-bank', label: 'Balances & transfers' }, { to: '/cheques', label: 'Cheques', module: 'payments' }, { to: '/loans', label: 'Loans' },
@@ -85,7 +87,7 @@ function NavList({ onPick }: { onPick?: () => void }) {
 }
 
 export function Layout() {
-  const { companies, openCompany, signOut, email, can } = useApp();
+  const { companies, openCompany, signOut, email, localUser, switchUser, role, can } = useApp();
   const company = useCompany().data;
   const [drawer, setDrawer] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -101,15 +103,17 @@ export function Layout() {
           </button>
           {menu && (
             <div className="absolute left-0 top-8 z-40 w-72 rounded-xl bg-white p-2 text-slate-800 shadow-xl" onMouseLeave={() => setMenu(false)}>
-              <div className="px-2 py-1 text-xs text-slate-500">{email ?? 'Local mode'}</div>
+              <div className="px-2 py-1 text-xs text-slate-500">{localUser ? `${localUser.name} · ` : ''}{email ?? 'This device only'} · {ROLE_LABELS[role]}</div>
               {companies.map((c) => (
                 <button key={c.id} type="button" onClick={() => { setMenu(false); openCompany(c.id); nav('/'); }} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-slate-100"><Building2 size={16} />{c.name}</button>
               ))}
               <button type="button" onClick={() => { setMenu(false); openCompany(null); }} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm text-brand hover:bg-slate-100"><Plus size={16} />Add / switch company</button>
+              {localUser && <button type="button" onClick={() => { setMenu(false); switchUser(); nav('/'); }} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-slate-100"><UserRound size={16} />Switch user ({localUser.name})</button>}
               <button type="button" onClick={signOut} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm text-red-600 hover:bg-slate-100"><LogOut size={16} />Sign out</button>
             </div>
           )}
         </div>
+        <button type="button" onClick={() => nav('/scan')} className="rounded-full p-1.5 hover:bg-white/15" aria-label="Scan QR code" title="Scan a QR code"><QrCode size={20} /></button>
         <SyncBadge />
       </header>
       <DesktopExtras />
@@ -123,7 +127,7 @@ export function Layout() {
             </aside>
           </div>
         )}
-        <main className="min-w-0 flex-1 overflow-y-auto p-3 pb-24 sm:p-5 lg:pb-5"><Outlet /></main>
+        <main className="min-w-0 flex-1 overflow-y-auto p-3 pb-24 sm:p-5 sm:pb-24 lg:pb-5"><Outlet /></main>
       </div>
       {/* phone bottom bar */}
       <nav className="no-print fixed bottom-0 left-0 right-0 z-30 grid grid-cols-5 border-t bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">

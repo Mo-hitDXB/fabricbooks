@@ -97,7 +97,7 @@ export interface SaveOptions { payment?: Omit<PaymentDraft, 'direction' | 'party
 
 /** Create or revise a document. Posting types post stock + journals immediately (offline-safe). */
 export async function saveDocument(ctx: AppContext, draft: DocDraft, opts: SaveOptions = {}): Promise<Document> {
-  if (!canCreateDoc(ctx.role, draft.doc_type)) throw new Error('Your role cannot create this document');
+  if (!canCreateDoc(ctx.role, draft.doc_type, ctx.settings.staffAccess)) throw new Error('Your role cannot create this document');
   if (draft.id) {
     const existing = await ctx.db.documents.get(draft.id);
     if (existing && existing.status === 'posted') return reviseDocument(ctx, existing.id, draft, opts);
@@ -258,6 +258,7 @@ export async function recomputeDocPaid(ctx: AppContext, docId: string) {
 
 /** Posted documents are never deleted: they are cancelled with a reason (reversing stock + journals). */
 export async function cancelDocument(ctx: AppContext, id: string, reason: string, opts: { superseded?: boolean } = {}) {
+  if (!opts.superseded) assertMayChangeSaved(ctx);
   if (!reason?.trim()) throw new Error('Please give a reason for cancelling');
   const res = await tx(ctx, async () => {
     const doc = await ctx.db.documents.get(id);
@@ -291,7 +292,13 @@ export async function cancelDocument(ctx: AppContext, id: string, reason: string
 }
 
 /** Edit of a posted document: the old one is superseded (kept for audit) and a new version takes its number. */
+/** Staff may cancel or change a saved bill only when the Admin allows it. */
+function assertMayChangeSaved(ctx: AppContext) {
+  if (ctx.role === 'staff' && !ctx.settings.staffAccess?.cancel) throw new Error('Only an Admin can cancel or change a saved bill');
+}
+
 export async function reviseDocument(ctx: AppContext, id: string, draft: DocDraft, opts: SaveOptions = {}): Promise<Document> {
+  assertMayChangeSaved(ctx);
   validate(draft);
   const old = await ctx.db.documents.get(id);
   if (!old) throw new Error('Document not found');

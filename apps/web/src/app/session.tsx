@@ -10,6 +10,7 @@ import { FabricDB, SyncEngine, loadSettings, supabaseRemote, type AppContext, ty
 import { supabase } from '../lib/supabase';
 import { deviceIdentity } from '../lib/platform';
 import { autoExportBooks } from '../lib/excelAuto';
+import { currentLocalUser, listLocalUsers, setCurrentLocalUser, type LocalUser } from '../lib/localUsers';
 
 export type Mode = 'cloud' | 'local';
 interface AppState {
@@ -24,6 +25,13 @@ interface AppState {
   ctx: AppContext | null;
   role: RoleName;
   locked: boolean;
+  /** device-only mode: the Admin/Staff profile using the app now */
+  localUser: LocalUser | null;
+  /** device-only mode with profiles, nobody signed in yet */
+  needsLocalLogin: boolean;
+  localLogin: (u: LocalUser) => void;
+  /** back to the profile picker (device-only) */
+  switchUser: () => void;
   ready: boolean;
   setLocked: (v: boolean) => void;
   startLocal: () => void;
@@ -60,6 +68,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<SyncStatus>({ state: 'offline', pending: 0, lastSync: null, error: null });
   const [locked, setLocked] = useState(false);
   const [ready, setReady] = useState(false);
+  const [localUser, setLocalUser] = useState<LocalUser | null>(currentLocalUser);
   const device = useMemo(deviceIdentity, []);
   const syncTimer = useRef<number | undefined>(undefined);
 
@@ -100,7 +109,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const settings = await loadSettings(db!, companyId);
     const me = (await db!.company_users.where('company_id').equals(companyId).toArray()).find((u) => !u.deleted_at && (u.user_id === userId || mode === 'local'));
     const c: AppContext = {
-      db: db!, companyId, userId: mode === 'cloud' ? userId : null, role: me?.role ?? (mode === 'local' ? 'owner' : 'salesman'),
+      db: db!, companyId, userId: mode === 'cloud' ? userId : null, role: mode === 'local' ? (localUser?.role ?? 'owner') : (me?.role ?? 'staff'),
       deviceId: device.id, deviceLabel: device.label, settings, isOnline: () => online() && mode === 'cloud', localNumbers: mode === 'local',
     };
     c.onChange = (evt) => {
@@ -108,7 +117,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       void autoExportBooks(c, evt).catch((e) => console.warn('Excel auto-export failed', e));
     };
     return c;
-  }, [db, userId, mode, device, changed]);
+  }, [db, userId, mode, device, changed, localUser]);
 
   const openCompany = useCallback(async (id: string | null) => {
     if (!id) { localStorage.removeItem('fb.company'); setCtx(null); return; }
@@ -156,6 +165,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status.lastSync]);
 
+  // a different device profile signed in: rebuild the company context with its role
+  useEffect(() => {
+    if (ctx) buildCtx(ctx.companyId).then(setCtx);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [localUser?.id]);
+
   // ---- app lock after inactivity ----
   useEffect(() => {
     if (!ctx?.settings.security.appLock || !localStorage.getItem('fb.pinHash')) return;
@@ -180,6 +195,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value: AppState = {
     mode, session, userId, email, db, sync, status, companies, ctx, role, locked, ready: ready && authReady,
+    localUser,
+    needsLocalLogin: mode === 'local' && !localUser && listLocalUsers().length > 0,
+    localLogin: (u) => { setCurrentLocalUser(u.id); setLocalUser(u); },
+    switchUser: () => { setCurrentLocalUser(null); setLocalUser(null); qc.clear(); },
     setLocked,
     startLocal: () => { localStorage.setItem('fb.mode', 'local'); setMode('local'); },
     openCompany, reloadCompanies, reloadSettings,
@@ -188,11 +207,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       await supabase?.auth.signOut();
       localStorage.removeItem('fb.mode');
       localStorage.removeItem('fb.company');
+      localStorage.removeItem('fb.loginAs');
+      setCurrentLocalUser(null);
+      setLocalUser(null);
       setCtx(null);
       setMode(null);
       setSession(null);
     },
-    can: (m, p = 'view') => can(role, m, p),
+    can: (m, p = 'view') => can(role, m, p, ctx?.settings.staffAccess),
     changed,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

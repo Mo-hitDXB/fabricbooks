@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { FileText, Plus, Receipt, ShoppingCart, Wallet } from 'lucide-react';
-import { D, canSeeCosts, canSeePrices, todayDubai } from '@fabricbooks/core';
+import { Boxes, FileText, Plus, QrCode, Receipt, ShoppingCart, Users, Wallet } from 'lucide-react';
+import { type Module, D, canSeeCosts, canSeePrices, canSeeSalesTotals, todayDubai } from '@fabricbooks/core';
 import { cashAndBankBalances, dashboardData, runRecurringExpenses } from '@fabricbooks/db';
 import { useEffect } from 'react';
 import { useApp, useCtx } from '../app/session';
@@ -15,9 +15,10 @@ export function Dashboard() {
   const app = useApp();
   const nav = useNavigate();
   const today = todayDubai();
-  const d = useQ(['dash', today], (c) => dashboardData(c, today), canSeePrices(ctx.role)).data;
+  const totals = canSeeSalesTotals(ctx.role, ctx.settings.staffAccess);
+  const d = useQ(['dash', today], (c) => dashboardData(c, today), totals).data;
   const cb = useQ(['cashbank'], (c) => cashAndBankBalances(c), app.can('cash_bank')).data;
-  const costs = canSeeCosts(ctx.role);
+  const costs = canSeeCosts(ctx.role, ctx.settings.staffAccess);
 
   // create due recurring expenses (rent, salaries) once per day on the owner/accountant device
   useEffect(() => {
@@ -45,6 +46,20 @@ export function Dashboard() {
           <Link to="/docs/delivery_challan" className="rounded-xl border bg-white p-6 font-semibold text-brand">Delivery orders →</Link>
           <Link to="/docs/grn" className="rounded-xl border bg-white p-6 font-semibold text-brand">Goods received →</Link>
         </div>
+      </div>
+    );
+  }
+  if (!totals) {
+    return (
+      <div>
+        <PageHeader title={`Hello${app.localUser ? ', ' + app.localUser.name : ''}`} subtitle="Staff" actions={quick} />
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {[['/scan', 'Scan a QR code', 'See how much stock is left', QrCode], ['/stock', 'Stock', 'Shop and warehouse', Boxes], ['/docs/sale_invoice', 'Sale invoices', 'Your bills', FileText], ['/parties', 'Customers', 'Balances and statements', Users]].map(([to, t, s, Icon]) => {
+            const I = Icon as typeof QrCode;
+            return <Link key={to as string} to={to as string} className="rounded-xl border bg-white p-5 hover:border-brand"><I className="mb-2 text-brand" size={22} /><div className="font-semibold">{t as string}</div><div className="text-sm text-slate-500">{s as string}</div></Link>;
+          })}
+        </div>
+        <p className="mt-6 text-sm text-slate-500">Sales totals, profit and bank balances are only shown to an Admin.</p>
       </div>
     );
   }
@@ -92,7 +107,7 @@ export function Dashboard() {
         </Card>
         <Card title="Shortcuts">
           <div className="grid grid-cols-2 gap-2 text-sm">
-            {[['Proforma', '/docs/proforma/new'], ['Delivery order', '/docs/delivery_challan/new'], ['Estimate', '/docs/estimate/new'], ['Payment out', '/payments/out/new'], ['Stock transfer', '/stock'], ['VAT return', '/reports/vat201'], ['Excel books', '/excel'], ['Reminders', '/reminders']].map(([l, to]) => (
+            {([['Scan QR', '/scan'], ['Proforma', '/docs/proforma/new'], ['Delivery order', '/docs/delivery_challan/new'], ['Estimate', '/docs/estimate/new'], ['Payment out', '/payments/out/new', 'payments'], ['Stock transfer', '/stock'], ['VAT return', '/reports/vat201', 'tax'], ['Excel books', '/excel', 'reports'], ['Reminders', '/reminders']] as [string, string, Module?][]).filter(([, to, m]) => (!m || app.can(m)) && (to !== '/payments/out/new' || app.can('purchases'))).map(([l, to]) => (
               <Link key={to} to={to} className="flex items-center gap-1 rounded-lg border p-2 hover:border-brand hover:text-brand"><FileText size={14} />{l}</Link>
             ))}
           </div>

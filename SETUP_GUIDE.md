@@ -77,6 +77,7 @@ Supabase stores the data online so the PC and phones see the same bills. The fre
    - `20260101000002_functions.sql`
    - `20260101000003_rls.sql`
    - `20260101000004_owner_rows.sql`
+   - `20260101000005_staff_role.sql` (the Admin / Staff roles)
 
 Each should end with "Success. No rows returned".
 

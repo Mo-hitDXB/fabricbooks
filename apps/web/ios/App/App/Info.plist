@@ -6,6 +6,10 @@
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>The camera is used to scan the QR code on fabric rolls to see how much stock is left.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Pick a photo of a QR label to look up the item.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>CFBundleDevelopmentRegion</key>

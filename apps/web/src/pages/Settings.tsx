@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Download, Plus, Trash2, Upload } from 'lucide-react';
-import { DOC_LABELS, DOC_PREFIX, EMIRATES, formatDateDMY, todayDubai, type Company, type CompanySettings, type DocType, type Emirate, type RoleName } from '@fabricbooks/core';
+import { DOC_LABELS, DOC_PREFIX, EMIRATES, formatDateDMY, todayDubai, type Company, type CompanySettings, type DocType, type Emirate, type RoleName, ROLE_LABELS, type StaffAccess } from '@fabricbooks/core';
 import {
   displayNumber, exportBackup, live, put, recycleBin, restoreBackup, saveCompany, saveExpenseCategory, saveLocation, saveRecurringExpense, tx, updateSettings, uuid,
   type BackupFile, type CompanyUser, type LocalAudit, type Location, type Named, type RecurringExpense,
@@ -12,6 +12,7 @@ import { Badge, Button, Card, Check, DataTable, Field, Input, Modal, PageHeader,
 import { MIME, desktop, pickFile, saveFile } from '../lib/platform';
 import { supabase } from '../lib/supabase';
 import { hashPin } from './LockScreen';
+import { listLocalUsers, removeLocalUser, saveLocalUser } from '../lib/localUsers';
 
 const SECTIONS = [
   ['company', 'Company'], ['transactions', 'Transactions & numbering'], ['print', 'Printing'], ['taxes', 'VAT & tax'], ['items', 'Items, units & parties'],
@@ -32,7 +33,7 @@ export function Settings() {
   const { section = 'company' } = useParams<{ section: Sec }>();
   const nav = useNavigate();
   const app = useApp();
-  const visible = SECTIONS.filter(([id]) => (id === 'users' ? app.can('users', 'view') : true));
+  const visible = SECTIONS.filter(([id]) => (['users', 'backup', 'recycle', 'audit', 'company', 'transactions', 'taxes'].includes(id) ? app.can('settings', 'edit') : true));
   return (
     <div>
       <PageHeader title="Settings" />
@@ -233,6 +234,7 @@ function ItemsPanel() {
             <div className="flex gap-2"><Input value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="e.g. bundle" /><Button size="sm" variant="secondary" onClick={() => { if (unit) { item.setV({ ...item.v, units: [...new Set([...item.v.units, unit.trim()])] }); setUnit(''); } }}><Plus size={14} /></Button></div>
           </div>
           <FieldList label="Extra item fields" list={item.v.additionalFields} onChange={(l) => item.setV({ ...item.v, additionalFields: l })} />
+          <Field label="QR link address (optional)" hint="If the app is online at a web address, item QR codes open the item's stock page from any phone camera. Leave empty to scan only inside the app."><Input type="url" placeholder="https://books.yourshop.ae" value={item.v.qrLinkBase ?? ''} onChange={(e) => item.setV({ ...item.v, qrLinkBase: e.target.value })} /></Field>
         </Grid>
         <item.SaveBar />
       </Card>
@@ -349,39 +351,101 @@ function ExcelPanel() {
   );
 }
 
+const STAFF_SWITCHES: { key: keyof StaffAccess; label: string; help: string }[] = [
+  { key: 'profit', label: 'Profit and costs', help: 'Purchase prices, average cost, profit and margin reports' },
+  { key: 'salesReports', label: 'Sales totals and reports', help: "Today's / this month's sales on the dashboard and the Reports menu" },
+  { key: 'bank', label: 'Bank accounts and balances', help: 'Cash & Bank, cheques, loans, cash and bank balances' },
+  { key: 'purchases', label: 'Purchases', help: 'Purchase orders, goods received, supplier bills, payment out' },
+  { key: 'expenses', label: 'Expenses', help: 'Record shop expenses' },
+  { key: 'cancel', label: 'Cancel or edit saved bills', help: 'Otherwise only an Admin can cancel or change a saved bill' },
+];
+const MAIN_ROLES: RoleName[] = ['owner', 'staff'];
+const roleOptions = (current: RoleName) => [...new Set([...MAIN_ROLES, current])].map((r) => ({ value: r, label: ROLE_LABELS[r] }));
+
+function StaffAccessCard() {
+  const { v, setV, SaveBar } = useSettingsGroup('staffAccess');
+  return (
+    <Card title="What Staff can see and do">
+      <p className="mb-3 text-sm text-slate-600">Staff can always make sales bills, receive payments, check and move stock, and add customers and items. Switch on anything else they need.</p>
+      <div className="flex flex-col gap-3">
+        {STAFF_SWITCHES.map((s) => (
+          <div key={s.key}><Check label={s.label} checked={v[s.key]} onChange={(x) => setV({ ...v, [s.key]: x })} /><p className="ml-6 text-xs text-slate-500">{s.help}</p></div>
+        ))}
+      </div>
+      <SaveBar />
+    </Card>
+  );
+}
+
+function DeviceProfiles() {
+  const app = useApp();
+  const { run, busy } = useAction();
+  const [list, setList] = useState(listLocalUsers);
+  const [f, setF] = useState<{ id?: string; name: string; role: 'owner' | 'staff'; pin: string } | null>(null);
+  const refresh = () => setList(listLocalUsers());
+  const admins = list.filter((u) => u.role === 'owner').length;
+  return (
+    <Card title="People using this device" actions={<Button size="sm" onClick={() => setF({ name: '', role: admins ? 'staff' : 'owner', pin: '' })}><Plus size={14} />{admins ? 'Add staff' : 'Add Admin'}</Button>}>
+      <p className="mb-3 text-sm text-slate-600">
+        {list.length ? 'Each person signs in with their own PIN when the app opens. ' : 'Nobody needs to sign in yet. Add yourself as Admin first, then add staff – from then on everyone signs in with a PIN. '}
+        With cloud sync each person can instead use their own email login on their own phone.
+      </p>
+      <DataTable rows={list} rowKey={(u) => u.id} cols={[
+        { key: 'n', header: 'Name', render: (u) => <span>{u.name}{u.id === app.localUser?.id && <span className="ml-2 text-xs text-slate-500">(you)</span>}</span> },
+        { key: 'r', header: 'Role', render: (u) => <Badge color={u.role === 'owner' ? 'teal' : 'slate'}>{ROLE_LABELS[u.role]}</Badge> },
+        { key: 'x', header: '', render: (u) => <div className="flex gap-1">
+          <Button size="sm" variant="ghost" onClick={() => setF({ id: u.id, name: u.name, role: u.role, pin: '' })}>Edit</Button>
+          {u.id !== app.localUser?.id && <Button size="sm" variant="ghost" aria-label="Remove" onClick={() => run(async () => { if (!confirm(`Remove ${u.name}?`)) return; removeLocalUser(u.id); refresh(); }, 'Removed')}><Trash2 size={14} /></Button>}
+        </div> },
+      ]} empty="No profiles yet." />
+      <Modal open={!!f} onClose={() => setF(null)} title={f?.id ? `Edit ${f.name}` : f?.role === 'owner' ? 'Add Admin' : 'Add staff'} footer={<Button disabled={busy} onClick={() => run(async () => {
+        const u = await saveLocalUser(f!);
+        if (!app.localUser) app.localLogin(u); // the first Admin is signed in straight away
+        refresh(); setF(null);
+      }, 'Saved')}>Save</Button>}>
+        {f && <Grid>
+          <Field label="Name"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="e.g. Rahul" /></Field>
+          <Field label="Role" hint={f.role === 'owner' ? 'Sees and changes everything' : 'Limited – see the switches below'}><Select value={f.role} disabled={!admins && !f.id} onChange={(e) => setF({ ...f, role: e.target.value as 'owner' | 'staff' })} options={[{ value: 'owner', label: 'Admin' }, { value: 'staff', label: 'Staff' }]} /></Field>
+          <Field label={f.id ? 'New PIN (leave empty to keep)' : 'PIN (4–8 digits)'}><Input type="password" inputMode="numeric" autoComplete="new-password" maxLength={8} value={f.pin} onChange={(e) => setF({ ...f, pin: e.target.value.replace(/\D/g, '') })} /></Field>
+        </Grid>}
+      </Modal>
+    </Card>
+  );
+}
+
 function UsersPanel() {
   const ctx = useCtx();
   const app = useApp();
   const { run, busy } = useAction();
   const users = useQ(['users'], (c) => live<CompanyUser>(c.db, 'company_users', c.companyId)).data ?? [];
-  const [inv, setInv] = useState({ email: '', role: 'salesman' as RoleName, display_name: '' });
-  const ROLE_HELP: Record<RoleName, string> = { owner: 'Everything', accountant: 'Everything except users', salesman: 'Sales, payments in, stock view – no costs or profit', warehouse: 'Delivery orders, goods received, stock – no prices' };
+  const [inv, setInv] = useState({ email: '', role: 'staff' as RoleName, display_name: '' });
+  const ROLE_HELP: Partial<Record<RoleName, string>> = { owner: 'Sees and changes everything, manages users', staff: 'Limited – choose below what Staff can see and do' };
+  if (!app.can('users', 'edit')) return <Card title="Users"><p className="text-sm text-slate-500">Only an Admin can manage users.</p></Card>;
   return (
     <div className="flex flex-col gap-4">
-      <Card title="People in this company">
-        <DataTable rows={users} rowKey={(u) => u.id} cols={[
-          { key: 'e', header: 'Email', render: (u) => u.email }, { key: 'n', header: 'Name', render: (u) => u.display_name },
-          { key: 'r', header: 'Role', render: (u) => (app.can('users', 'edit') && u.user_id !== app.userId ? <Select className="h-8 w-36" value={u.role} onChange={(e) => run(async () => { await tx(ctx, () => put(ctx, 'company_users', { ...u, role: e.target.value as RoleName })); app.changed('company_users'); }, 'Role changed')} options={(['owner', 'accountant', 'salesman', 'warehouse'] as RoleName[]).map((r) => ({ value: r, label: r }))} /> : <Badge>{u.role}</Badge>) },
-          { key: 'a', header: '', render: (u) => (u.active ? <Badge color="green">active</Badge> : <Badge color="red">removed</Badge>) },
-          { key: 'x', header: '', render: (u) => app.can('users', 'edit') && u.user_id !== app.userId && u.active && <Button size="sm" variant="ghost" onClick={() => run(async () => { if (!confirm(`Remove ${u.email}?`)) return; await tx(ctx, () => put(ctx, 'company_users', { ...u, active: false, deleted_at: new Date().toISOString() })); app.changed('company_users'); }, 'Removed')}><Trash2 size={14} /></Button> },
-        ]} />
-      </Card>
-      {app.can('users', 'edit') && (
-        <Card title="Invite someone">
-          {app.mode !== 'cloud' ? <p className="text-sm text-slate-500">Inviting people needs cloud sync (sign in with an account).</p> : <>
-            <Grid>
-              <Field label="Email"><Input type="email" value={inv.email} onChange={(e) => setInv({ ...inv, email: e.target.value })} /></Field>
-              <Field label="Name"><Input value={inv.display_name} onChange={(e) => setInv({ ...inv, display_name: e.target.value })} /></Field>
-              <Field label="Role" hint={ROLE_HELP[inv.role]}><Select value={inv.role} onChange={(e) => setInv({ ...inv, role: e.target.value as RoleName })} options={(['accountant', 'salesman', 'warehouse', 'owner'] as RoleName[]).map((r) => ({ value: r, label: r }))} /></Field>
-            </Grid>
-            <Button className="mt-3" disabled={busy || !inv.email} onClick={() => run(async () => {
-              const { error, data } = await supabase!.functions.invoke('invite-user', { body: { company_id: ctx.companyId, ...inv } });
-              if (error || data?.error) throw new Error(data?.error ?? error?.message);
-              await app.sync?.sync(); app.changed('company_users'); setInv({ ...inv, email: '', display_name: '' });
-            }, 'Invitation sent – they sign in with "Email code"')}>Send invite</Button>
-          </>}
+      {app.mode === 'local' ? <DeviceProfiles /> : <>
+        <Card title="People in this company">
+          <DataTable rows={users} rowKey={(u) => u.id} cols={[
+            { key: 'e', header: 'Email', render: (u) => u.email }, { key: 'n', header: 'Name', render: (u) => u.display_name },
+            { key: 'r', header: 'Role', render: (u) => (u.user_id !== app.userId ? <Select className="h-8 w-36" value={u.role} onChange={(e) => run(async () => { await tx(ctx, () => put(ctx, 'company_users', { ...u, role: e.target.value as RoleName })); app.changed('company_users'); }, 'Role changed')} options={roleOptions(u.role)} /> : <Badge>{ROLE_LABELS[u.role]}</Badge>) },
+            { key: 'a', header: '', render: (u) => (u.active ? <Badge color="green">active</Badge> : <Badge color="red">removed</Badge>) },
+            { key: 'x', header: '', render: (u) => u.user_id !== app.userId && u.active && <Button size="sm" variant="ghost" aria-label="Remove" onClick={() => run(async () => { if (!confirm(`Remove ${u.email}?`)) return; await tx(ctx, () => put(ctx, 'company_users', { ...u, active: false, deleted_at: new Date().toISOString() })); app.changed('company_users'); }, 'Removed')}><Trash2 size={14} /></Button> },
+          ]} />
         </Card>
-      )}
+        <Card title="Add Admin or Staff">
+          <Grid>
+            <Field label="Email"><Input type="email" value={inv.email} onChange={(e) => setInv({ ...inv, email: e.target.value })} /></Field>
+            <Field label="Name"><Input value={inv.display_name} onChange={(e) => setInv({ ...inv, display_name: e.target.value })} /></Field>
+            <Field label="Role" hint={ROLE_HELP[inv.role]}><Select value={inv.role} onChange={(e) => setInv({ ...inv, role: e.target.value as RoleName })} options={roleOptions('staff')} /></Field>
+          </Grid>
+          <Button className="mt-3" disabled={busy || !inv.email} onClick={() => run(async () => {
+            const { error, data } = await supabase!.functions.invoke('invite-user', { body: { company_id: ctx.companyId, ...inv } });
+            if (error || data?.error) throw new Error(data?.error ?? error?.message);
+            await app.sync?.sync(); app.changed('company_users'); setInv({ ...inv, email: '', display_name: '' });
+          }, 'Invitation sent – Staff use "Staff login", Admins use "Admin login", with an email code')}>Send invite</Button>
+        </Card>
+      </>}
+      <StaffAccessCard />
     </div>
   );
 }

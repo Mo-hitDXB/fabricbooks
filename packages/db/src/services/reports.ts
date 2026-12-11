@@ -80,7 +80,7 @@ function lineGroup(ctx: AppContext, data: Data, types: DocType[], f: ReportFilte
       map.set(k, cur);
     }
   }
-  const profit = withProfit && canSeeCosts(ctx.role);
+  const profit = withProfit && canSeeCosts(ctx.role, ctx.settings.staffAccess);
   const rows = [...map.entries()].sort((a, b) => b[1].amount.comparedTo(a[1].amount)).map(([k, v]) => ({
     key: k, qty: q2s(v.qty), amount: m2s(v.amount), vat: m2s(v.vat), total: m2s(v.amount.plus(v.vat)),
     ...(profit ? { cost: m2s(v.cost), profit: m2s(v.amount.minus(v.cost)), margin: v.amount.isZero() ? '0' : r2(v.amount.minus(v.cost).dividedBy(v.amount).times(100)).toString() } : {}),
@@ -319,7 +319,7 @@ export const REPORTS: ReportDef[] = [
   {
     id: 'stock_summary', title: 'Stock Summary', group: 'Stock', filters: ['to', 'category_id'], run: async (ctx, f) => {
       const t = (await stockTable(ctx, f.to)).filter((r) => !f.category_id || r.item.category_id === f.category_id);
-      const costs = canSeeCosts(ctx.role);
+      const costs = canSeeCosts(ctx.role, ctx.settings.staffAccess);
       const columns: ReportColumn[] = [...itemCols, { key: 'shop', header: 'Shop', type: 'qty', total: true }, { key: 'wh', header: 'Warehouse', type: 'qty', total: true }, { key: 'qty', header: 'Total', type: 'qty', total: true }];
       if (costs) columns.push({ key: 'avg', header: 'Avg Cost', type: 'money' }, { key: 'value', header: 'Stock Value', type: 'money', total: true });
       return { columns, rows: t.map((r) => ({ ...itemVals(r.item), shop: q2s(r.shop), wh: q2s(r.wh), qty: q2s(r.qty), ...(costs ? { avg: m2s(r.avg), value: m2s(r.value) } : {}) })) };
@@ -366,7 +366,7 @@ export const REPORTS: ReportDef[] = [
       const days = f.days ?? 90;
       const today = new Date().toISOString().slice(0, 10);
       const t = (await stockTable(ctx)).filter((r) => r.qty.greaterThan(0) && (!r.lastOut || daysBetween(r.lastOut, today) >= days));
-      return { columns: [...itemCols, { key: 'qty', header: 'In Stock', type: 'qty', total: true }, { key: 'last', header: 'Last Sold', type: 'date' }, { key: 'days', header: 'Days Since Sale', type: 'int' }, { key: 'value', header: 'Value', type: 'money', total: true }], rows: t.map((r) => ({ ...itemVals(r.item), qty: q2s(r.qty), last: r.lastOut ?? null, days: r.lastOut ? daysBetween(r.lastOut, today) : null, value: canSeeCosts(ctx.role) ? m2s(r.value) : null })), note: `No sale in the last ${days} days` };
+      return { columns: [...itemCols, { key: 'qty', header: 'In Stock', type: 'qty', total: true }, { key: 'last', header: 'Last Sold', type: 'date' }, { key: 'days', header: 'Days Since Sale', type: 'int' }, { key: 'value', header: 'Value', type: 'money', total: true }], rows: t.map((r) => ({ ...itemVals(r.item), qty: q2s(r.qty), last: r.lastOut ?? null, days: r.lastOut ? daysBetween(r.lastOut, today) : null, value: canSeeCosts(ctx.role, ctx.settings.staffAccess) ? m2s(r.value) : null })), note: `No sale in the last ${days} days` };
     },
   },
   // Parties

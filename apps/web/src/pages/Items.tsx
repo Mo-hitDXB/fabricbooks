@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { Pencil, Plus, Trash2, Upload } from 'lucide-react';
+import { Pencil, Plus, QrCode, Trash2, Upload } from 'lucide-react';
 import { D, canSeeCosts, canSeePrices, formatDateDMY, todayDubai, type Item, type VatCategory } from '@fabricbooks/core';
 import { itemMovements, saveItem, softDelete, stockPosition, stockTable } from '@fabricbooks/db';
 import { useApp, useCtx } from '../app/session';
-import { itemLabel, money, qty, useCategories, useItems, useLocations, useQ } from '../app/hooks';
+import { itemLabel, money, qty, qtyWithAlt, useCategories, useItems, useLocations, useQ } from '../app/hooks';
 import { Badge, Button, Card, DataTable, Field, Input, Modal, PageHeader, Select, Stat, useAction } from '../components/ui';
 import { ImportDialog } from '../components/ImportDialog';
+import { ItemQr, QrLabelsDialog } from '../components/QrLabels';
 
 export function ItemForm({ initial, onClose }: { initial: Partial<Item> & { name: string }; onClose: () => void }) {
   const ctx = useCtx();
@@ -39,7 +40,7 @@ export function ItemForm({ initial, onClose }: { initial: Partial<Item> & { name
         <Field label="Unit"><Select value={it.unit ?? s.item.defaultUnit} onChange={(e) => set({ unit: e.target.value })} options={s.item.units.map((u) => ({ value: u, label: u }))} /></Field>
         <Field label="Second unit" hint="e.g. roll / than"><Select value={it.alt_unit ?? ''} onChange={(e) => set({ alt_unit: e.target.value || undefined })} options={s.item.units.map((u) => ({ value: u, label: u }))} placeholder="—" /></Field>
         <Field label={`1 ${it.alt_unit || 'second unit'} = ? ${it.unit ?? 'yard'}`}><Input inputMode="decimal" value={it.alt_factor ?? ''} onChange={(e) => set({ alt_factor: e.target.value })} placeholder="50" /></Field>
-        {canSeeCosts(ctx.role) && <Field label="Purchase price"><Input inputMode="decimal" value={it.purchase_price ?? ''} onChange={(e) => set({ purchase_price: e.target.value })} /></Field>}
+        {canSeeCosts(ctx.role, ctx.settings.staffAccess) && <Field label="Purchase price"><Input inputMode="decimal" value={it.purchase_price ?? ''} onChange={(e) => set({ purchase_price: e.target.value })} /></Field>}
         {canSeePrices(ctx.role) && <Field label="Sale price (retail)"><Input inputMode="decimal" value={it.sale_price ?? ''} onChange={(e) => set({ sale_price: e.target.value })} /></Field>}
         {canSeePrices(ctx.role) && <Field label="Wholesale price"><Input inputMode="decimal" value={it.wholesale_price ?? ''} onChange={(e) => set({ wholesale_price: e.target.value })} /></Field>}
         <Field label="VAT"><Select value={`${it.vat_category ?? 'standard'}:${it.vat_rate ?? '5'}`} onChange={(e) => { const [c, r] = e.target.value.split(':'); set({ vat_category: c as VatCategory, vat_rate: r }); }} options={s.taxes.rates.map((r) => ({ value: `${r.category}:${r.rate}`, label: r.name }))} /></Field>
@@ -72,13 +73,16 @@ export function Items() {
   const [q, setQ] = useState('');
   const [edit, setEdit] = useState<(Partial<Item> & { name: string }) | null>(null);
   const [imp, setImp] = useState(false);
+  const [labels, setLabels] = useState(false);
   const rows = items.filter((i) => !q || `${itemLabel(i)} ${i.barcode ?? ''} ${i.fabric_type ?? ''}`.toLowerCase().includes(q.toLowerCase()));
   return (
     <div>
-      <PageHeader title="Items" subtitle={`${items.length} fabrics`} actions={app.can('masters', 'create') && <>
+      <PageHeader title="Items" subtitle={`${items.length} fabrics`} actions={<>
+        <Button variant="outline" disabled={!rows.length} onClick={() => setLabels(true)}><QrCode size={16} />Print QR labels</Button>
+        {app.can('masters', 'create') && <>
         <Button variant="outline" onClick={() => setImp(true)}><Upload size={16} />Import Excel</Button>
         <Button onClick={() => setEdit({ name: '', unit: ctx.settings.item.defaultUnit, vat_rate: ctx.settings.taxes.standardVatRate, vat_category: 'standard' })}><Plus size={16} />New item</Button>
-      </>} />
+      </>}</>} />
       <Input className="mb-3 max-w-sm" placeholder="Search name, design, colour, barcode…" value={q} onChange={(e) => setQ(e.target.value)} />
       <DataTable rows={rows} rowKey={(i) => i.id} onRow={(i) => nav(`/items/${i.id}`)} cols={[
         { key: 'n', header: 'Item', render: (i) => <span className="font-medium">{i.name}</span> },
@@ -91,6 +95,7 @@ export function Items() {
       ]} />
       {edit && <ItemForm initial={edit} onClose={() => setEdit(null)} />}
       {imp && <ImportDialog kind="items" onClose={() => setImp(false)} />}
+      {labels && <QrLabelsDialog items={rows.filter((i) => !i.is_service)} onClose={() => setLabels(false)} />}
     </div>
   );
 }
@@ -106,8 +111,9 @@ export function ItemDetail() {
   const pos = useQ(['itempos', id], (c) => stockPosition(c, id!)).data;
   const moves = useQ(['itemmoves', id], async (c) => (await itemMovements(c, id!)).sort((a, b) => b.date.localeCompare(a.date))).data ?? [];
   const [edit, setEdit] = useState(false);
+  const [labels, setLabels] = useState(false);
   if (!item) return <p className="text-slate-500">Loading…</p>;
-  const costs = canSeeCosts(ctx.role);
+  const costs = canSeeCosts(ctx.role, ctx.settings.staffAccess);
   return (
     <div>
       <PageHeader title={itemLabel(item)} subtitle={[item.fabric_type, item.unit, item.alt_unit && `1 ${item.alt_unit} = ${item.alt_factor} ${item.unit}`].filter(Boolean).join(' · ')} actions={<>
@@ -115,10 +121,18 @@ export function ItemDetail() {
         {app.can('masters', 'edit') && <Button variant="ghost" onClick={() => run(async () => { if (!confirm('Delete this item? Past documents keep it.')) return; await softDelete(ctx, 'items', item.id); app.changed('items'); nav('/items'); }, 'Deleted')}><Trash2 size={16} /></Button>}
       </>} />
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {locs.map((l) => <Stat key={l.id} label={l.name} value={`${qty(pos?.byLocation.get(l.id)?.toString() ?? '0')} ${item.unit}`} />)}
-        <Stat label="Total" value={`${qty(pos?.qty.toString())} ${item.unit}`} sub={D(item.low_stock_level).greaterThan(0) ? `Low-stock level ${item.low_stock_level}` : undefined} />
+        {locs.map((l) => <Stat key={l.id} label={l.name} value={qtyWithAlt(pos?.byLocation.get(l.id)?.toString() ?? '0', item)} />)}
+        <Stat label="Total" value={qtyWithAlt(pos?.qty.toString() ?? '0', item)} sub={D(item.low_stock_level).greaterThan(0) ? `Low-stock level ${item.low_stock_level}` : undefined} />
         {costs && <Stat label="Average cost" value={`AED ${pos ? pos.avgCost.toFixed(4) : '—'}`} sub={`Stock value ${money(pos?.value.toString())}`} />}
       </div>
+      {!item.is_service && (
+        <Card title="QR code" className="mb-4" actions={<Button size="sm" variant="outline" onClick={() => setLabels(true)}><QrCode size={14} />Print labels</Button>}>
+          <div className="flex flex-wrap items-center gap-4">
+            <ItemQr item={item} size={140} />
+            <p className="max-w-md text-sm text-slate-600">Print this and stick it on the rolls or the shelf. Scan it with <b>Scan QR</b> (top bar) to see how much is left in the shop and the warehouse – no manual counting.</p>
+          </div>
+        </Card>
+      )}
       <Card title="Stock movements">
         <DataTable rows={moves} rowKey={(m) => m.id} onRow={(m) => m.source_type.match(/invoice|bill|challan|grn|return/) && nav(`/doc/${m.source_id}`)} cols={[
           { key: 'd', header: 'Date', render: (m) => formatDateDMY(m.date) },
@@ -130,6 +144,7 @@ export function ItemDetail() {
         ]} />
       </Card>
       {edit && <ItemForm initial={item} onClose={() => setEdit(false)} />}
+      {labels && <QrLabelsDialog items={[item]} onClose={() => setLabels(false)} />}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { FileSpreadsheet, Printer } from 'lucide-react';
-import { canSeeCosts, formatDateDMY, todayDubai } from '@fabricbooks/core';
+import { canOpenReport, formatDateDMY, todayDubai } from '@fabricbooks/core';
 import { REPORTS, reportById, reportToExcel, type ReportFilter } from '@fabricbooks/db';
 import { useCtx } from '../app/session';
 import { useAccounts, useCategories, useCompany, useItems, useLocations, useParties, useQ, itemLabel } from '../app/hooks';
@@ -14,9 +14,9 @@ export function ReportsIndex() {
   const ctx = useCtx();
   const groups = useMemo(() => {
     const g = new Map<string, typeof REPORTS>();
-    for (const r of REPORTS.filter((r) => !r.costs || canSeeCosts(ctx.role))) g.set(r.group, [...(g.get(r.group) ?? []), r]);
+    for (const r of REPORTS.filter((r) => canOpenReport(ctx.role, r.group, r.id, r.costs, ctx.settings.staffAccess))) g.set(r.group, [...(g.get(r.group) ?? []), r]);
     return [...g.entries()];
-  }, [ctx.role]);
+  }, [ctx.role, ctx.settings.staffAccess]);
   return (
     <div>
       <PageHeader title="Reports" subtitle="Every report can be filtered, opened, and exported to PDF or Excel" />
@@ -62,7 +62,7 @@ export function ReportView() {
   const [f, setF] = useState<ReportFilter>({ from: `${y}-01-01`, to: todayDubai(), days: 90, account_code: sp.get('account') ?? undefined });
   const res = useQ(['report', id, f], (c) => def!.run(c, f), !!def).data;
   if (!def) return <p>Unknown report.</p>;
-  if (def.costs && !canSeeCosts(ctx.role)) return <p>You don't have access to this report.</p>;
+  if (!canOpenReport(ctx.role, def.group, def.id, def.costs, ctx.settings.staffAccess)) return <p>You don't have access to this report.</p>;
   const period = def.filters.includes('from') ? `${formatDateDMY(f.from)} – ${formatDateDMY(f.to)}` : `As of ${formatDateDMY(f.to)}`;
   const has = (k: keyof ReportFilter) => def.filters.includes(k);
   const fileTitle = `${def.title}${f.party_id ? ' – ' + (parties.find((p) => p.id === f.party_id)?.name ?? '') : ''}`;

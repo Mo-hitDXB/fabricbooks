@@ -38,13 +38,13 @@ export function DocList() {
   const rows = docs.filter((d) => (show !== 'unpaid' || D(d.balance).greaterThan(0)) && (show !== 'cancelled' || ['cancelled', 'superseded'].includes(d.status)))
     .filter((d) => !q || `${displayNumber(d)} ${pmap.get(d.party_id ?? '') ?? d.party_name ?? ''} ${d.reference_no ?? ''}`.toLowerCase().includes(q.toLowerCase()));
   const prices = canSeePrices(ctx.role);
-  const targets = (CONVERSIONS[t] ?? []).filter((x) => canCreateDoc(ctx.role, x));
+  const targets = (CONVERSIONS[t] ?? []).filter((x) => canCreateDoc(ctx.role, x, ctx.settings.staffAccess));
   const total = rows.reduce((a, d) => a.plus(D(d.grand_total).times(D(d.fx_rate || 1))), D(0));
 
   return (
     <div>
       <PageHeader title={DOC_LABELS[t]} subtitle={prices ? `${rows.length} documents · AED ${money(total)}` : `${rows.length} documents`}
-        actions={canCreateDoc(ctx.role, t) && <Button onClick={() => nav(`/docs/${t}/new`)}><Plus size={16} />New</Button>} />
+        actions={canCreateDoc(ctx.role, t, ctx.settings.staffAccess) && <Button onClick={() => nav(`/docs/${t}/new`)}><Plus size={16} />New</Button>} />
       <div className="mb-3 flex flex-wrap gap-2">
         <Input className="w-56" placeholder="Search number / party…" value={q} onChange={(e) => setQ(e.target.value)} />
         <Input type="date" className="w-40" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="From" />

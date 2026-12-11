@@ -26,7 +26,7 @@ export function Stock() {
   const [cnt, setCnt] = useState<{ date: string; location_id: string; reason: string; lines: { item_id: string; counted_qty: string }[] } | null>(null);
   const [wo, setWo] = useState<{ date: string; location_id: string; item_id: string; qty: string; reason: string } | null>(null);
   const edit = app.can('stock', 'create');
-  const costs = canSeeCosts(ctx.role);
+  const costs = canSeeCosts(ctx.role, ctx.settings.staffAccess);
   const locName = (id: string) => locs.find((l) => l.id === id)?.name ?? '';
   const rows = table.filter((r) => !r.item.is_service && (!q || itemLabel(r.item).toLowerCase().includes(q.toLowerCase())));
 
