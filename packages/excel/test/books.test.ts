@@ -1,6 +1,6 @@
-﻿/**
+/**
  * Opens every generated workbook and checks: formulas present, totals correct,
- * borders applied, number formats set, layout rules from spec Â§5.2.
+ * borders applied, number formats set, layout rules from spec §5.2.
  */
 import { describe, expect, it } from 'vitest';
 import ExcelJS from 'exceljs';
@@ -67,7 +67,7 @@ describe('Sales Book', () => {
     checkLayout(jan, 'Al Noor Textiles LLC');
     expect(jan.getCell('A4').value).toBe('Date');
     expect(jan.getCell('F4').value).toBe('Invoice Amount (excl. VAT)');
-    // row formulas: VAT = Amount Ã— rate, Total, Balance = Total âˆ’ Received
+    // row formulas: VAT = Amount × rate, Total, Balance = Total − Received
     expect(formulaOf(jan.getCell('H5'))).toBe('ROUND(F5*G5,2)');
     expect(formulaOf(jan.getCell('J5'))).toBe('F5+H5+I5');
     expect(formulaOf(jan.getCell('L5'))).toBe('J5-K5');
@@ -105,7 +105,7 @@ describe('other books', () => {
     const p = await roundTrip(buildPurchaseBook({ company: 'X', year: 2026 }, [{ date: '2026-03-01', supplier: 'Shanghai Silk', bill_no: 'PB-1', amount: '7345.00', vat_rate: null, vat: '0', round_off: '0', paid: '7345' }]), 'Purchase Book 2026.xlsx');
     const mar = p.getWorksheet('Mar')!;
     checkLayout(mar, 'X');
-    expect(formulaOf(mar.getCell('H5'))).toBeUndefined(); // mixed/none rate â†’ value
+    expect(formulaOf(mar.getCell('H5'))).toBeUndefined(); // mixed/none rate → value
     expect(formulaOf(mar.getCell('L5'))).toBe('J5-K5');
     const e = await roundTrip(buildExpenseBook({ company: 'X', year: 2026 }, [{ date: '2026-01-01', expense_no: 'EXP-1', category: 'Rent', amount: '5000', vat_rate: '0', vat: '0', round_off: '0', paid: '5000', payment_type: 'Bank' }]), 'Expense Book 2026.xlsx');
     expect(resultOf(e.getWorksheet('Jan')!.getCell('K6'))).toBe(0);

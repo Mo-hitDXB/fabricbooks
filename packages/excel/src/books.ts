@@ -1,5 +1,5 @@
-﻿/**
- * The automatic Excel books (spec Â§5.1). One workbook per year per book, one sheet per month,
+/**
+ * The automatic Excel books (spec §5.1). One workbook per year per book, one sheet per month,
  * plus a Summary sheet whose month totals are formulas referencing the month sheets.
  */
 import type ExcelJS from 'exceljs';
@@ -25,7 +25,7 @@ function monthlyBook<T extends { date: string }>(
   const sorted = [...data].sort((a, b) => a.date.localeCompare(b.date));
   const months: SheetResult[] = MONTHS.map((m, i) =>
     addSheet(wb, {
-      name: m, company: o.company, title: `${title} â€“ ${m} ${o.year}`, period: monthPeriod(o.year, i), cols,
+      name: m, company: o.company, title: `${title} – ${m} ${o.year}`, period: monthPeriod(o.year, i), cols,
       rows: sorted.filter((x) => +x.date.slice(0, 4) === o.year && monthOf(x.date) === i).map(toRow),
       conditional: (ws, ctx) => { if (ctx.last >= ctx.first) conditional?.(ws, ctx); },
     }),
@@ -184,7 +184,7 @@ export function buildCashBook(o: BookOptions & { opening: DecStr; title?: string
       running = running.plus(D(x.receipt)).minus(D(x.payment));
       rows.push({ date: xlDate(x.date), particulars: x.particulars, voucher_no: x.voucher_no, receipt: n(x.receipt), payment: n(x.payment), balance: n(running) });
     }
-    months.push(addSheet(wb, { name: m, company: o.company, title: `${title} â€“ ${m} ${o.year}`, period: monthPeriod(o.year, i), cols, rows, totalsLabel: 'TOTAL / CLOSING', landscape: false }));
+    months.push(addSheet(wb, { name: m, company: o.company, title: `${title} – ${m} ${o.year}`, period: monthPeriod(o.year, i), cols, rows, totalsLabel: 'TOTAL / CLOSING', landscape: false }));
   });
   addSummarySheet(wb, {
     company: o.company, title, year: o.year, months,
@@ -248,7 +248,7 @@ export function buildStockBook(
       return row;
     });
     results.push(addSheet(wb, {
-      name: m, company: o.company, title: `Stock Book â€“ ${m} ${o.year}`, period: monthPeriod(o.year, i), cols, rows, landscape: true,
+      name: m, company: o.company, title: `Stock Book – ${m} ${o.year}`, period: monthPeriod(o.year, i), cols, rows, landscape: true,
       conditional: (ws, { c, first, last }) => {
         if (last >= first) cfOrange(ws, `A${first}:${c('low')}${last}`, `AND($${c('low')}${first}>0,$${c('t_close')}${first}<=$${c('low')}${first})`);
       },
@@ -294,7 +294,7 @@ export function buildReceivablesBook(o: BookOptions, snapshots: ReceivableRow[][
       };
     });
     results.push(addSheet(wb, {
-      name: m, company: o.company, title: `Receivables â€“ as at ${endDay} ${m} ${o.year}`, period: monthPeriod(o.year, i), cols, rows,
+      name: m, company: o.company, title: `Receivables – as at ${endDay} ${m} ${o.year}`, period: monthPeriod(o.year, i), cols, rows,
       conditional: (ws, { c, first, last }) => {
         if (last < first) return;
         const ref = `A${first}:${c('bucket')}${last}`;
@@ -310,7 +310,7 @@ export function buildReceivablesBook(o: BookOptions, snapshots: ReceivableRow[][
 // ---------------- Single report & single bill ----------------
 export interface ReportColumn { key: string; header: string; type: Col['type']; total?: boolean }
 
-/** Any on-screen report â†’ one formatted sheet with a SUM totals row. */
+/** Any on-screen report → one formatted sheet with a SUM totals row. */
 export function buildReportWorkbook(o: { company: string; title: string; period: string; themeColor?: string; sheetName?: string }, columns: ReportColumn[], rows: Record<string, string | number | null>[]) {
   setTheme(o.themeColor);
   const wb = createWorkbook(o.company);

@@ -34,3 +34,11 @@ Choices made where the spec was open, chosen for a small UAE textile trader. New
 | 28 | Audit log | Server trigger writes old/new values for every create/edit/cancel/delete; a local copy is kept for offline viewing | The server copy cannot be tampered with from the app. |
 | 29 | Excel cached results | Formula cells carry a cached result and the workbook is set to recalculate on open | Mobile viewers that don't calculate still show numbers. |
 | 30 | Source ids for openings | `stock_movements.source_id` and `journal_entries.source_id` are `text` | Opening entries use ids like `opening-<item id>`. |
+| 31 | App lock | PIN (4–8 digits) stored only as a salted SHA-256 hash on the device; fingerprint/face is left to the phone's own lock | No passwords are stored by the app (spec §7). |
+| 32 | Sign-in | Email + password, or a 6-digit email code (no magic-link deep links), plus a "this device only" mode without an account | Codes work the same on Windows, Android, iOS and web. |
+| 33 | Server numbers | The client never calls the server inside a save; documents sync and the server trigger stamps the final number | A network call inside a local transaction would break offline saving. |
+| 34 | Device-only numbers | In "this device only" mode final numbers (INV-2026-0001) are given locally | Nothing will ever sync to replace a TMP- number. |
+| 35 | Owner rows | Migration 0004 lets the client's own settings/owner rows replace the ones the server trigger creates | Avoids unique-index clashes when a company created offline syncs. |
+| 36 | Party groups | Stored as rows (`party_groups`) referenced by id, seeded from the default list | Names would break when renamed and are not valid foreign keys. |
+| 37 | Router | Hash router (`#/docs/...`) | Works from Electron `file://` and Capacitor without server rewrites. |
+| 38 | Logo / signature | Stored as small PNG data URLs (resized to ≤ 400 px) inside the company row | Prints offline and syncs without a storage round trip. |

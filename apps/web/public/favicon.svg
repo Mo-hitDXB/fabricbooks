@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0F5E5E"/>
+  <!-- fabric bolt: stacked folds -->
+  <path d="M120 150 h232 a40 40 0 0 1 40 40 v0 a40 40 0 0 1 -40 40 h-232 z" fill="#D9A441"/>
+  <path d="M120 236 h232 a40 40 0 0 1 40 40 v0 a40 40 0 0 1 -40 40 h-232 z" fill="#F3E3B8"/>
+  <path d="M120 322 h232 a40 40 0 0 1 40 40 v0 a40 40 0 0 1 -40 40 h-232 z" fill="#D9A441"/>
+  <rect x="104" y="140" width="32" height="272" rx="10" fill="#FFFFFF"/>
+  <circle cx="352" cy="190" r="14" fill="#0F5E5E"/>
+  <circle cx="352" cy="276" r="14" fill="#0F5E5E"/>
+  <circle cx="352" cy="362" r="14" fill="#0F5E5E"/>
+</svg>

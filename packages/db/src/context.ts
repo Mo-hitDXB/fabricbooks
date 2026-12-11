@@ -12,6 +12,8 @@ export interface AppContext {
   settings: CompanySettings;
   /** true when the device believes it is online (navigator.onLine + reachable server) */
   isOnline: () => boolean;
+  /** device-only mode (no cloud): final numbers are given locally, never TMP- */
+  localNumbers?: boolean;
   /** server number assignment for "online-only numbering" */
   fetchNumber?: (series: string, date: string) => Promise<string>;
   /** hook called after any document-affecting change (Excel auto-export, query invalidation…) */

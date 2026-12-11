@@ -1,0 +1,19 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-brand: #0f5e5e;
+  --color-brand-dark: #0a4444;
+  --color-brand-50: #e7f2f2;
+  --color-brand-100: #c9e3e3;
+  --color-gold: #d9a441;
+  --color-paper: #f7f7f5;
+  --font-sans: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+html, body, #root { height: 100%; }
+body { @apply bg-paper text-slate-800 antialiased; padding-top: env(safe-area-inset-top); }
+input, select, textarea { @apply text-sm; }
+.num { font-variant-numeric: tabular-nums; }
+@media print {
+  .no-print { display: none !important; }
+}

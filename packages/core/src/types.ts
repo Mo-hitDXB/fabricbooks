@@ -99,6 +99,7 @@ export interface Party extends SyncMeta {
   notes?: string;
   flagged?: boolean; // e.g. bounced cheque
   is_walk_in?: boolean;
+  custom?: Record<string, string>;
 }
 
 export interface Item extends SyncMeta {

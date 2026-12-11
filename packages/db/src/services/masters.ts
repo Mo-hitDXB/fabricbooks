@@ -1,4 +1,4 @@
-﻿import {
+import {
   AC, D, Dec, m2s, q2s, r2, DEFAULT_CHART, DEFAULT_EXPENSE_CATEGORIES, DEFAULT_SETTINGS, financialYear, postOpening, makeJournal,
   type Account, type Company, type Item, type Party, type CompanySettings,
 } from '@fabricbooks/core';
@@ -27,6 +27,7 @@ export async function createCompany(ctx: Omit<AppContext, 'companyId'> & { compa
     const today = new Date().toISOString().slice(0, 10);
     for (const [cur, rate] of [['USD', '3.6725'], ['INR', '0.0420'], ['CNY', '0.5050']]) await put(cx, 'exchange_rates', { id: uuid(), ...blank(cx), currency: cur, rate, rate_date: today });
     await put(cx, 'item_categories', { id: uuid(), ...blank(cx), name: 'FABRICS' });
+    for (const g of DEFAULT_SETTINGS.party.groups) await put(cx, 'party_groups', { id: uuid(), ...blank(cx), name: g });
     await put(cx, 'parties', { id: uuid(), ...blank(cx), name: 'Cash Customer', kind: 'customer', is_walk_in: true, emirate: company.emirate } as Party);
     const fy = financialYear(today, company.fy_start_month);
     await put(cx, 'fiscal_years', { id: uuid(), ...blank(cx), label: fy.label, start_date: fy.from, end_date: fy.to, closed: false });
@@ -61,7 +62,7 @@ export async function saveParty(ctx: AppContext, p: Partial<Party> & { name: str
       const ob = D(party.opening_balance);
       if (!ob.isZero()) {
         const code = ob.isPositive() ? AC.DEBTORS : AC.CREDITORS;
-        await postJournal(ctx, { date: party.opening_date ?? new Date().toISOString().slice(0, 10), source_type: 'opening', source_id: party.id, narration: `Opening balance â€“ ${party.name}`, lines: postOpening(code, ob, party.id) });
+        await postJournal(ctx, { date: party.opening_date ?? new Date().toISOString().slice(0, 10), source_type: 'opening', source_id: party.id, narration: `Opening balance – ${party.name}`, lines: postOpening(code, ob, party.id) });
       }
     }
     return party;
@@ -90,7 +91,7 @@ export async function saveItem(ctx: AppContext, it: Partial<Item> & { name: stri
         total = total.plus(value);
         await addMovement(ctx, { date: o.date ?? new Date().toISOString().slice(0, 10), item_id: item.id, location_id: o.location_id, qty: q2s(q), unit_cost: cost.toFixed(4), value: m2s(value), source_type: 'opening', source_id: srcId });
       }
-      if (!total.isZero()) await postJournal(ctx, { date: opening[0]?.date ?? new Date().toISOString().slice(0, 10), source_type: 'opening', source_id: srcId, narration: `Opening stock â€“ ${item.name}`, lines: postOpening(AC.INVENTORY, total) });
+      if (!total.isZero()) await postJournal(ctx, { date: opening[0]?.date ?? new Date().toISOString().slice(0, 10), source_type: 'opening', source_id: srcId, narration: `Opening stock – ${item.name}`, lines: postOpening(AC.INVENTORY, total) });
     }
     return item;
   });
@@ -110,7 +111,7 @@ export async function softDelete(ctx: AppContext, table: 'parties' | 'items' | '
   });
 }
 
-/** Bank account gets its own GL code 1121, 1122â€¦ and an opening balance journal. */
+/** Bank account gets its own GL code 1121, 1122… and an opening balance journal. */
 export async function saveBankAccount(ctx: AppContext, b: Partial<BankAccount> & { name: string }) {
   return tx(ctx, async () => {
     const old = b.id ? await ctx.db.bank_accounts.get(b.id) : undefined;
@@ -124,10 +125,10 @@ export async function saveBankAccount(ctx: AppContext, b: Partial<BankAccount> &
     }
     const bank = { ...old, ...b, id: b.id ?? uuid(), account_code: code, opening_balance: m2s(b.opening_balance ?? old?.opening_balance ?? 0) } as BankAccount;
     await put(ctx, 'bank_accounts', bank, { action: old ? 'edit' : 'create', old });
-    if (!old) await put(ctx, 'accounts', { id: uuid(), ...blank(ctx), code, name: `Bank â€“ ${bank.name}`, type: 'asset', parent_code: AC.BANK_PARENT, is_system: true, bank_account_id: bank.id } as Account);
+    if (!old) await put(ctx, 'accounts', { id: uuid(), ...blank(ctx), code, name: `Bank – ${bank.name}`, type: 'asset', parent_code: AC.BANK_PARENT, is_system: true, bank_account_id: bank.id } as Account);
     if (!old || old.opening_balance !== bank.opening_balance) {
       if (old) await reverseSourceJournals(ctx, bank.id, bank.opening_date ?? new Date().toISOString().slice(0, 10), 'Opening balance changed');
-      if (!D(bank.opening_balance).isZero()) await postJournal(ctx, { date: bank.opening_date ?? new Date().toISOString().slice(0, 10), source_type: 'opening', source_id: bank.id, narration: `Opening balance â€“ ${bank.name}`, lines: postOpening(code, bank.opening_balance) });
+      if (!D(bank.opening_balance).isZero()) await postJournal(ctx, { date: bank.opening_date ?? new Date().toISOString().slice(0, 10), source_type: 'opening', source_id: bank.id, narration: `Opening balance – ${bank.name}`, lines: postOpening(code, bank.opening_balance) });
     }
     return bank;
   });
