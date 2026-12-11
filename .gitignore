@@ -25,3 +25,6 @@ Thumbs.db
 supabase/.temp/
 supabase/.branches/
 .claude/
+apps/desktop/web/
+apps/web/android/keystore.properties
+apps/web/ios/App/CapApp-SPM/symlinks/

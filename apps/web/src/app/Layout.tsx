@@ -9,6 +9,7 @@ import { BRANDING } from '../../../../branding.config';
 import { useApp } from './session';
 import { cn } from '../components/ui';
 import { useCompany } from './hooks';
+import { DesktopExtras } from './DesktopExtras';
 
 interface NavItem { to: string; label: string; icon: ReactNode; module: Module; children?: { to: string; label: string; module?: Module }[] }
 const NAV: NavItem[] = [
@@ -111,6 +112,7 @@ export function Layout() {
         </div>
         <SyncBadge />
       </header>
+      <DesktopExtras />
       <div className="flex min-h-0 flex-1">
         <aside className="no-print hidden w-60 shrink-0 overflow-y-auto border-r bg-white lg:block"><NavList /></aside>
         {drawer && (

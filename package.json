@@ -16,9 +16,11 @@
     "test:e2e": "playwright test",
     "typecheck": "tsc -p packages/core && tsc -p packages/excel && tsc -p packages/db && tsc -p apps/web",
     "lint": "eslint .",
-    "desktop:dev": "npm run build && npm run start -w @fabricbooks/desktop",
-    "desktop:build": "npm run build && npm run dist -w @fabricbooks/desktop",
+    "desktop:dev": "npm run build:electron -w @fabricbooks/web && npm run start -w @fabricbooks/desktop",
+    "desktop:build": "npm run build:electron -w @fabricbooks/web && npm run dist -w @fabricbooks/desktop",
+    "desktop:release": "npm run build:electron -w @fabricbooks/web && npm run release -w @fabricbooks/desktop",
     "android:sync": "npm run build && npx cap sync android --prefix apps/web",
+    "icons": "node scripts/icons.mjs",
     "seed:excel": "vitest run packages/excel/test/sample.test.ts"
   },
   "engines": {
@@ -32,6 +34,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "fake-indexeddb": "^6.2.9",
     "globals": "^17.15.0",
+    "sharp": "^0.35.6",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.75.0",
     "vitest": "^5.1.2"

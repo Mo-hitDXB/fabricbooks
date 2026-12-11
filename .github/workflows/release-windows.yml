@@ -1,0 +1,42 @@
+# Builds the Windows installer, checks it starts, and publishes it to GitHub Releases.
+# Installed copies of FabricBooks update themselves from these releases.
+# Start it by pushing a tag:  git tag v1.0.1  then  git push origin v1.0.1
+name: Release Windows
+on:
+  push: { tags: ['v*'] }
+  workflow_dispatch:
+permissions: { contents: write }
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      # Optional code signing (Microsoft Artifact Signing). Leave the secrets empty to build unsigned.
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+      AZURE_SIGN_ENDPOINT: ${{ secrets.AZURE_SIGN_ENDPOINT }}
+      AZURE_SIGN_ACCOUNT: ${{ secrets.AZURE_SIGN_ACCOUNT }}
+      AZURE_SIGN_PROFILE: ${{ secrets.AZURE_SIGN_PROFILE }}
+      AZURE_SIGN_PUBLISHER: ${{ secrets.AZURE_SIGN_PUBLISHER }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: Version from tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version -w @fabricbooks/desktop
+      - run: npm run build:electron -w @fabricbooks/web
+      - run: npm run dist -w @fabricbooks/desktop
+      - name: Smoke test (app starts and loads)
+        run: npm run smoke -w @fabricbooks/desktop
+      - name: Publish to GitHub Releases
+        if: startsWith(github.ref, 'refs/tags/v')
+        env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+        working-directory: apps/desktop
+        run: npx electron-builder --config electron-builder.config.cjs --win nsis --x64 --prepackaged release/win-unpacked --publish always
+      - uses: actions/upload-artifact@v4
+        with: { name: windows-installer, path: apps/desktop/release/*.exe, retention-days: 30 }

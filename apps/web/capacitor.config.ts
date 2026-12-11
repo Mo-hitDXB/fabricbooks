@@ -6,8 +6,8 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   android: { allowMixedContent: false },
   plugins: {
-    SplashScreen: { launchShowDuration: 1200, backgroundColor: '#0F5E5E', showSpinner: false, androidScaleType: 'CENTER_CROP' },
-    LocalNotifications: { smallIcon: 'ic_stat_icon', iconColor: '#0F5E5E' },
+    SplashScreen: { launchShowDuration: 1200, backgroundColor: '#F7F7F5', showSpinner: false, androidScaleType: 'CENTER_CROP' },
+    LocalNotifications: { iconColor: '#0F5E5E' },
   },
 };
 export default config;

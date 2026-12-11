@@ -3,12 +3,21 @@
   "productName": "FabricBooks",
   "version": "1.0.0",
   "private": true,
-  "description": "FabricBooks – billing, inventory & accounting",
+  "description": "FabricBooks for Windows",
   "author": "FabricBooks",
   "main": "main.cjs",
   "scripts": {
-    "start": "electron .",
-    "dist": "electron-builder --win --x64 --publish never",
-    "release": "electron-builder --win --x64 --publish always"
+    "copy-web": "node copy-web.cjs",
+    "start": "npm run copy-web && electron .",
+    "dist": "npm run copy-web && electron-builder --config electron-builder.config.cjs --win nsis --x64 --publish never",
+    "release": "npm run copy-web && electron-builder --config electron-builder.config.cjs --win nsis --x64 --publish always",
+    "smoke": "node smoke.cjs"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
   }
 }
